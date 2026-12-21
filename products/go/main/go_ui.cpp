@@ -98,7 +98,8 @@ static constexpr uint8_t SETTINGS_SETUP_GUIDE = 5;
 static constexpr uint8_t SETTINGS_ABOUT = 6;
 static constexpr uint8_t SETTINGS_HARDWARE_TEST = 7;
 static constexpr uint8_t SETTINGS_CLEAR_DATA = 8;
-static constexpr uint8_t SETTINGS_TOTAL = 9;        // indices 0..8
+static constexpr uint8_t SETTINGS_REACTIONS = 9;
+static constexpr uint8_t SETTINGS_TOTAL = 10;
 static constexpr uint8_t TAG_LIST_TOTAL = 12;       // indices 0..11
 static constexpr uint8_t MAIN_MENU_TOTAL = 3;       // indices 0..2
 static constexpr uint8_t CONFIRM_TOTAL = 5;         // indices 0..4
@@ -256,6 +257,9 @@ UIActionResult UIManager::handle_input(InputSource source, InputType type) {
     return dispatch_tracking_status(source, type);
   case Screen::Settings:
     return dispatch_settings(source, type);
+  case Screen::Reactions:
+  case Screen::ReactionLights:
+    return dispatch_reactions(source);
   case Screen::WifiSettings:
   case Screen::Operations:
   case Screen::DisplayTouch:
@@ -358,6 +362,10 @@ DisplayValues UIManager::build_values(const BuildContext &ctx) const {
     break;
   case Screen::Settings:
     populate_settings_rows(v);
+    break;
+  case Screen::Reactions:
+  case Screen::ReactionLights:
+    populate_reactions(v);
     break;
   case Screen::WifiSettings:
   case Screen::Operations:
@@ -475,6 +483,8 @@ bool UIManager::is_on_menu_screen() const {
   case Screen::TrackingStatus:
   case Screen::Settings:
   case Screen::WifiSettings:
+  case Screen::Reactions:
+  case Screen::ReactionLights:
   case Screen::Operations:
   case Screen::DisplayTouch:
   case Screen::SettingsChoice:
@@ -579,6 +589,7 @@ void UIManager::sync_settings(const GoSettings &s) {
   _setting_back_led_brightness = static_cast<uint8_t>(s.back_led_brightness);
   _setting_back_led_indicator = static_cast<uint8_t>(s.back_led_indicator);
   _setting_touch_led = static_cast<uint8_t>(s.touch_led_intensity);
+  _reactions = s.reactions;
   _setting_buzzer_volume = s.buzzer_enabled ? 1 : 0;
   _setting_local_server = s.local_server_enabled ? 1 : 0;
 }
@@ -617,6 +628,7 @@ void UIManager::apply_to_settings(GoSettings &settings) const {
   settings.back_led_brightness = static_cast<LedBrightness>(_setting_back_led_brightness);
   settings.back_led_indicator = static_cast<BackLedIndicator>(_setting_back_led_indicator);
   settings.touch_led_intensity = static_cast<TouchLedIntensity>(_setting_touch_led);
+  settings.reactions = _reactions;
   settings.buzzer_enabled = (_setting_buzzer_volume == 1);
   settings.local_server_enabled = (_setting_local_server == 1);
 }
@@ -797,6 +809,20 @@ void UIManager::navigate_back() {
   case Screen::WifiSettings:
     _screen = Screen::Settings;
     _settings_index = SETTINGS_WIFI;
+    break;
+  case Screen::Reactions:
+  case Screen::ReactionLights:
+    if (_rx_edit) {
+      _rx_edit = false;
+      break;
+    }
+    if (_screen == Screen::ReactionLights) {
+      _screen = Screen::Reactions;
+      _group_index = 8;
+    } else {
+      _screen = Screen::Settings;
+      _settings_index = SETTINGS_REACTIONS;
+    }
     break;
   case Screen::Operations:
     _screen = Screen::Settings;
@@ -1300,6 +1326,10 @@ UIActionResult UIManager::dispatch_settings(InputSource source, InputType type) 
       break;
     case SETTINGS_HARDWARE_TEST:
       open_hardware_test();
+      break;
+    case SETTINGS_REACTIONS:
+      _rx_edit = false;
+      open_settings_group(Screen::Reactions);
       break;
     case SETTINGS_CLEAR_DATA:
       open_confirm(SettingId::ClearData);
@@ -1885,6 +1915,7 @@ void UIManager::populate_settings_rows(DisplayValues &v) const {
   copy_row(v, SETTINGS_ABOUT, "About Device", false);
   copy_row(v, SETTINGS_HARDWARE_TEST, "Hardware Test", false);
   copy_row(v, SETTINGS_CLEAR_DATA, "Clear Data", false);
+  copy_row(v, SETTINGS_REACTIONS, "Sound & Light", false);
   v.list.row_count = SETTINGS_TOTAL;
   v.list.selected_row = _settings_index;
   v.list.show_separator_after_back = true;
@@ -2337,4 +2368,104 @@ void UIManager::populate_chart(DisplayValues &v, const ChartHistoryView &history
 int UIManager::editing_measure_interval_seconds(SettingId id) const {
   return id == SettingId::TrackingInterval ? _setting_tracking_interval_seconds
                                            : _setting_idle_interval_seconds;
+}
+
+namespace {
+using namespace reactions;
+constexpr uint8_t mode_field = Count, light_menu = Count + 1;
+constexpr uint8_t sound_rows[] = {mode_field, Voice,     Length,     Pitch,
+                                  Rate,       Intensity, light_menu, Source};
+constexpr uint8_t light_rows[] = {Effect, Color, Brightness, Speed};
+constexpr const char *labels[] = {"Sound",     "Length",     "Pitch", "Repeat rate",
+                                  "Intensity", "LED effect", "Color", "Brightness",
+                                  "LED speed", "Input",      "Mode",  "LED settings"};
+constexpr const char *modes[] = {"Off", "Smoke", "Fragrances", "Geiger"};
+constexpr const char *voices[] = {"Mute", "Cough", "Sneeze", "Static", "Ping"};
+constexpr const char *effects[] = {"Off", "Breathe", "Steady", "Blink"};
+constexpr const char *colors[] = {"Ember", "Violet", "Mint", "Blue", "White"};
+constexpr const char *sources[] = {"Strongest", "PM2.5", "TVOC", "CO2"};
+constexpr const char *bars[] = {"[|----]", "[-|---]", "[--|--]", "[---|-]", "[----|]"};
+const char *rx_label(uint8_t field, uint8_t value) {
+  switch (field) {
+  case mode_field:
+    return modes[value];
+  case Voice:
+    return voices[value];
+  case Effect:
+    return effects[value];
+  case Color:
+    return colors[value];
+  case Source:
+    return sources[value];
+  default:
+    return bars[value];
+  }
+}
+uint8_t rx_rows(Screen screen, uint8_t mode) {
+  if (screen == Screen::ReactionLights)
+    return 4;
+  return mode == Off ? 1 : mode == Geiger ? 8 : 7;
+}
+} // namespace
+
+UIActionResult UIManager::dispatch_reactions(InputSource source) {
+  UIActionResult result{};
+  auto &mode = _reactions.mode;
+  const auto *rows = _screen == Screen::ReactionLights ? light_rows : sound_rows;
+  int delta = source == InputSource::TouchDown ? 1 : source == InputSource::TouchUp ? -1 : 0;
+  if (!_rx_edit && delta) {
+    _group_index = wrap(_group_index + delta, 2 + rx_rows(_screen, mode));
+    return result;
+  }
+  if (_group_index < 2) {
+    if (source == InputSource::TouchEnter) {
+      if (!_group_index)
+        go_home();
+      else
+        navigate_back();
+    }
+    return result;
+  }
+  auto field = rows[_group_index - 2];
+  if (_rx_edit && delta) {
+    int limit = field == mode_field ? 4 : reactions::sizes[field];
+    _rx_value = wrap(_rx_value + delta, limit);
+  } else if (source == InputSource::TouchEnter) {
+    if (field == light_menu) {
+      open_settings_group(Screen::ReactionLights);
+      return result;
+    }
+    auto &value = field == mode_field ? mode : _reactions.profiles[mode - 1][field];
+    if (_rx_edit) {
+      value = _rx_value;
+      result.action = UIAction::SettingsChanged;
+    } else
+      _rx_value = value;
+    _rx_edit = !_rx_edit;
+  }
+  return result;
+}
+
+void UIManager::populate_reactions(DisplayValues &v) const {
+  copy_row(v, 0, "Exit", false);
+  copy_row(v, 1, "Back", false);
+  v.list.show_separator_after_back = true;
+  v.list.selected_row = _group_index;
+  v.list.row_count = 2 + rx_rows(_screen, _reactions.mode);
+  const auto *rows = _screen == Screen::ReactionLights ? light_rows : sound_rows;
+  for (uint8_t i = 2; i < v.list.row_count; i++) {
+    auto field = rows[i - 2];
+    if (field == light_menu) {
+      copy_row(v, i, "LED settings >", false);
+      continue;
+    }
+    bool editing = _rx_edit && i == _group_index;
+    auto value = editing               ? _rx_value
+                 : field == mode_field ? _reactions.mode
+                                       : _reactions.active()[field];
+    char text[48];
+    snprintf(text, sizeof(text), "%s: %s%s%s", labels[field], editing ? "<" : "",
+             rx_label(field, value), editing ? ">" : "");
+    copy_row(v, i, text, false);
+  }
 }

@@ -178,7 +178,7 @@ void BuzzerService::_start_note(uint32_t now_ms) {
   }
 
   const Note &note = _notes[_current_note];
-  bool ok = _config.driver->set_freq(note.freq_hz);
+  bool ok = _config.driver->play_note(note.freq_hz, note.intensity);
 
   // Edge-triggered driver error logging
   if (!ok && !_driver_error_logged) {

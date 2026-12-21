@@ -76,7 +76,9 @@ bool LedcBuzzer::init() {
 #endif
 }
 
-bool LedcBuzzer::set_freq(uint32_t freq_hz) {
+bool LedcBuzzer::set_freq(uint32_t freq_hz) { return play_note(freq_hz, 100); }
+
+bool LedcBuzzer::play_note(uint32_t freq_hz, uint8_t intensity) {
   if (!_ledc_ready) {
     return false;
   }
@@ -100,7 +102,7 @@ bool LedcBuzzer::set_freq(uint32_t freq_hz) {
   }
 
   // Compute duty from duty_percent, enforce minimum of 1
-  uint32_t duty = (LEDC_DUTY_MAX * _config.duty_percent) / 100;
+  uint32_t duty = (LEDC_DUTY_MAX * _config.duty_percent * intensity) / 10000;
   if (duty < LEDC_MIN_DUTY) {
     duty = LEDC_MIN_DUTY;
   }
@@ -111,6 +113,7 @@ bool LedcBuzzer::set_freq(uint32_t freq_hz) {
   return ledc_update_duty(mode, channel) == ESP_OK;
 #else
   (void)freq_hz;
+  (void)intensity;
   return true;
 #endif
 }

@@ -153,7 +153,7 @@ private:
   std::size_t _write_attempt_count = 0;
 };
 
-static constexpr std::size_t GO_SETTINGS_WRITE_COUNT = 35;
+static constexpr std::size_t GO_SETTINGS_WRITE_COUNT = 39;
 
 // ============================================================================
 // Defaults — load from empty store returns struct defaults
@@ -1259,4 +1259,47 @@ TEST_CASE("retired Always On GPS setting falls back to tracking without a load-t
   REQUIRE(store.get_int("gpm", stored_mode) == ConfigStoreResult::OK);
   CHECK(stored_mode == 1);
   CHECK(load_go_settings(store).gps_mode == GpsMode::OnWhenTracking);
+}
+
+TEST_CASE("Reactions store profiles independently and reject malformed fields", "[settings]") {
+  FakeConfigStore store;
+  GoSettings s;
+  s.reactions.mode = reactions::Geiger;
+  s.reactions.profiles[0][reactions::Pitch] = 4;
+  s.reactions.profiles[2][reactions::Source] = 2;
+  REQUIRE(save_go_settings(store, s));
+  REQUIRE(load_go_settings(store).reactions == s.reactions);
+  s.reactions.profiles[0][reactions::Color] = 5;
+  CHECK_FALSE(save_go_settings(store, s));
+  store.set_int("rx1mode", 99);
+  store.set_int("rx1smoke", 7);
+  auto recovered = load_go_settings(store);
+  CHECK(recovered.reactions.mode == 0);
+  CHECK(recovered.reactions.profiles[0] == reactions::Settings{}.profiles[0]);
+}
+
+TEST_CASE("Reactions respect source, thresholds and severity", "[settings]") {
+  using namespace reactions;
+  Settings s;
+  CHECK(level(s, 75, 300, 2000) == 0);
+  s.mode = Smoke;
+  CHECK(level(s, 10, 300, 2000) == 0);
+  s.mode = Fragrances;
+  CHECK(level(s, 75, -1, 2000) == 0);
+  s.mode = Geiger;
+  CHECK(level(s, -1, -1, -1) == 0);
+  CHECK(level(s, 11, 300, -1) == 1);
+  s.profiles[2][Source] = 3;
+  CHECK(level(s, 75, 300, 800) == 0);
+  CHECK(level(s, -1, -1, 2500) == 1);
+  for (auto p : s.profiles) {
+    auto a = make(p, .1f, 37), b = make(p, 1, 37);
+    CHECK(a.repeat_ms > b.repeat_ms);
+    CHECK(a.notes[0].intensity < b.notes[0].intensity);
+    CHECK(a.notes[0].freq_hz < b.notes[0].freq_hz);
+    CHECK(a.notes[0].duration_ms < b.notes[0].duration_ms);
+    CHECK(a.period_ms > b.period_ms);
+    CHECK(a.rgb.g < b.rgb.g);
+    CHECK(make(p, 0, 0).count == 0);
+  }
 }

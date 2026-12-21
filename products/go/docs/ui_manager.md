@@ -206,7 +206,7 @@ rows follow this order:
 | Menu | Content Rows |
 |---|---|
 | Tracking | Status, Pause Tracking or Resume Tracking, Stop Tracking, Stop after / Stop in |
-| Settings | Operations, Wi-Fi, Display & Touch, Setup Guide, About Device, Hardware Test, Clear Data |
+| Settings | Operations, Wi-Fi, Display & Touch, Setup Guide, About Device, Hardware Test, Clear Data, Sound & Light |
 | Wi-Fi | Wi-Fi, Home Assistant |
 | Operations | Idle Interval, Tracking Interval, GPS Mode, Auto Lock, CO2 Calibration, Buzzer, Log Measurement |
 | Display & Touch | Pinned Chart, Temperature Unit, Altitude Unit, PM Display, LED Indicator, LED Brightness, Touch LED (V1 only) |
@@ -351,7 +351,7 @@ factory-state write and reboot path.
 | MainMenu | Circular; three rows | Yes | N/A |
 | TrackingMenu | Circular (6 rows) | Yes | None |
 | TrackingStatus | Circular (3 selectable rows, 6 informational rows) | Yes | None; Session/GPS view switch |
-| Settings / Operations / WifiSettings / DisplayTouch / HardwareTest | Circular | Yes | None; at most 9 rows including Exit/Back |
+| Settings / Operations / WifiSettings / DisplayTouch / HardwareTest | Circular | Yes | None; at most 10 rows including Exit/Back |
 | SettingsChoice | Circular | Yes | Sliding window (8 items) |
 | TagList | Circular | Yes | Page-based (8 items) |
 | About | Circular | Yes | N/A (2 items) |
@@ -592,3 +592,33 @@ timer-wake charts. [Orchestrator tests](../tests/go_orchestrator.tests.cpp) cove
 action execution, settings rollback and synchronization before intermediate
 renders, and display admission. See the [host-test workflow](../../../tests/README.md).
 These tests exercise state and frame data, not e-paper appearance or QR scanning.
+
+## Sound and light
+
+Settings → Sound & Light opens the mode selector. Off is the default. Choose
+one active mode. Press Enter to edit, use Up or Down to move the slider or
+cycle options, then press Enter to save. Double-press Enter to cancel an edit
+or go back. Each mode retains its own controls across restarts.
+
+- Sound offers Mute, Cough, Sneeze, Static and Ping. Length, pitch, repeat
+  rate and intensity each have five steps. Intensity scales PWM duty.
+- LED settings offers Off, Breathe, Steady and Blink, five colors, brightness
+  and speed. Speed affects Breathe and Blink. The active mode takes over the
+  regular back indicator. The master buzzer and LED brightness still apply.
+- Geiger input offers Strongest, PM2.5, TVOC or CO2. Strongest uses the
+  maximum of valid scaled values. This is a relative effect level, separate
+  from the displayed AQI.
+
+| Input | Silent through | Full response at |
+| --- | ---: | ---: |
+| Smoke or Geiger PM2.5 | 10 µg/m³ | 75 µg/m³ |
+| Fragrances or Geiger TVOC index | 110 | 300 |
+| Geiger CO2 | 800 ppm | 2000 ppm |
+
+The response increases linearly between each pair of levels. Higher values
+produce longer, higher, stronger sounds with shorter pauses, brighter lights
+and faster animation. Invalid inputs contribute zero. New cues stop after
+30 seconds without a fresh reading. The feature runs while the GO is awake
+and leaves the sampling schedule unchanged. Use a short tracking interval
+for continuous feedback. These thresholds are design choices for sound
+effects and have no diagnostic meaning.

@@ -144,7 +144,7 @@ TEST_CASE("UIManager: agreed menu hierarchy", "[UIManager][nav][redesign]") {
   check_rows(ui, {"Exit Menu", "Start Tracking", "Settings"});
   open_row(ui, "Settings");
   check_rows(ui, {"Exit", "Back", "Operations", "Wi-Fi", "Display & Touch", "Setup Guide",
-                  "About Device", "Hardware Test", "Clear Data"});
+                  "About Device", "Hardware Test", "Clear Data", "Sound & Light"});
   CHECK(ui.build_values(make_default_ctx()).list.selected_row == 2);
   open_row(ui, "Wi-Fi");
   check_rows(ui, {"Exit", "Back", "Wi-Fi: Off", "Home Assistant: Off"});
@@ -480,7 +480,7 @@ TEST_CASE("UIManager: grouped menus wrap and return to their parent",
     uint8_t count;
   };
   const MenuCase cases[] = {
-      {nullptr, Screen::Settings, "Operations", "Clear Data", 9},
+      {nullptr, Screen::Settings, "Operations", "Sound & Light", 10},
       {"Operations", Screen::Operations, "Idle int.", "Log Measurement Off", 9},
       {"Wi-Fi", Screen::WifiSettings, "Wi-Fi: Off", "Home Assistant: Off", 4},
       {"Display & Touch", Screen::DisplayTouch, "Pinned Chart", "Touch LED: Off", 9},
@@ -3245,4 +3245,30 @@ TEST_CASE("UIManager: GPS choices contain only Off and On When Tracking", "[UIMa
     ui.apply_to_settings(settings);
     CHECK(settings.gps_mode == next);
   }
+}
+
+TEST_CASE("Sound and light editing saves on Enter and cancels on Back", "[UIManager]") {
+  UIManager ui(DEFAULT_UI_CONFIG);
+  go_to_group(ui, "Sound & Light");
+  REQUIRE(ui.current_screen() == Screen::Reactions);
+  auto enter = [&]() { return press(ui, InputSource::TouchEnter); };
+  auto down = [&]() { press(ui, InputSource::TouchDown); };
+  enter();
+  down();
+  REQUIRE(enter().action == UIAction::SettingsChanged);
+  open_row(ui, "Pitch");
+  down();
+  double_press(ui);
+  open_row(ui, "LED settings");
+  REQUIRE(ui.current_screen() == Screen::ReactionLights);
+  open_row(ui, "Color");
+  down();
+  CHECK(enter().action == UIAction::SettingsChanged);
+  GoSettings saved;
+  ui.apply_to_settings(saved);
+  CHECK(saved.reactions.mode == reactions::Smoke);
+  CHECK(saved.reactions.active()[reactions::Pitch] == 2);
+  CHECK(saved.reactions.active()[reactions::Color] == 1);
+  double_press(ui);
+  CHECK(ui.current_screen() == Screen::Reactions);
 }

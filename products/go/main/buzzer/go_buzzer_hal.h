@@ -28,4 +28,5 @@ public:
   /// Set the output frequency in Hz. 0 mutes (duty = 0).
   /// Returns false on hardware error.
   virtual bool set_freq(uint32_t freq_hz) = 0;
+  virtual bool play_note(uint32_t hz, uint8_t) { return set_freq(hz); }
 };

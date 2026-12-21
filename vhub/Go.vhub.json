@@ -3495,6 +3495,44 @@
         "products/go/docs/local_server.md",
         "products/go/docs/ui_manager.md"
       ]
+    },
+    {
+      "id": "go.settings.reactions",
+      "title": "Sensor-driven sound and light",
+      "objective": "Verify profiles, master switches and indicator restoration.",
+      "category": "Settings",
+      "sub_category": "Sound and Light",
+      "applicability": [
+        "V1",
+        "V2"
+      ],
+      "setup": [
+        "Record original settings. Use short tracking intervals and simulated sensor readings on a test fixture."
+      ],
+      "steps": [
+        {
+          "action": "Enable Buzzer and Dim LED brightness. Select Smoke with a PM2.5 reading of 23, then 75.",
+          "expected_result": "A double cough and breathing amber light become stronger and more frequent."
+        },
+        {
+          "action": "Switch to Fragrances with a TVOC index of 300. Change LED color and length. Power cycle.",
+          "expected_result": "The sneeze and steady light use the chosen settings after reboot. Smoke retains its previous profile."
+        },
+        {
+          "action": "Select Geiger and CO2. Change CO2 from 800 to 2000 ppm. Mute Buzzer, then disable LED brightness.",
+          "expected_result": "Irregular clicks and mint blinks start above threshold. Each master switch suppresses its output."
+        },
+        {
+          "action": "Restore brightness and select Off.",
+          "expected_result": "The original indicator resumes and reactions stop."
+        }
+      ],
+      "cleanup": [
+        "Restore original settings and stop tracking."
+      ],
+      "references": [
+        "products/go/docs/ui_manager.md"
+      ]
     }
   ]
 }

@@ -1,4 +1,28 @@
-# AirGradient Firmware
+# AirGradient GO Reactions
+
+An unofficial fork of [AirGradient firmware](https://github.com/Open-Air-Foundation/firmware-mono)
+with three optional sound and light profiles for the portable GO.
+
+Open **Settings → Sound & Light**. Press Enter on Mode, change it with Up or Down,
+then press Enter to save. Enable **Operations → Buzzer** for sound and select
+**Display & Touch → LED Brightness** above Off for light. Start with low intensity.
+Select Off under Mode to restore the regular indicator.
+
+| Mode | Response | Simulation with sound | Audio |
+| --- | --- | --- | --- |
+| Smoke | PM2.5 drives a double cough and breathing ember LEDs | [Watch](previews/smoke.mp4) | [WAV](previews/smoke.wav) |
+| Fragrances | TVOC index drives a sneeze and violet glow | [Watch](previews/fragrances.mp4) | [WAV](previews/fragrances.wav) |
+| Geiger | Strongest input drives irregular static clicks and blinking mint LEDs | [Watch](previews/geiger.mp4) | [WAV](previews/geiger.wav) |
+
+Each eight-second simulation switches from low to full response halfway through.
+The examples use a five-LED layout and synthesized buzzer tones. Actual brightness,
+tone and timing depend on the hardware. Run `python3 previews/render.py` on Linux
+with g++, Pillow, NumPy, DejaVu Sans and FFmpeg to regenerate them.
+
+See [controls and thresholds](products/go/docs/ui_manager.md#sound-and-light).
+These effects cannot identify smoke or perfume, detect radiation or replace safety alarms.
+
+## Upstream firmware
 
 This repository contains the AirGradient ESP-IDF firmware monorepo for
 AirGradient product models.

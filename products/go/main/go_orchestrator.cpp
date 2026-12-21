@@ -274,6 +274,8 @@ void Orchestrator::init(WakeCause cause, const BootHandoff &handoff) {
 
   // --- Mark first measurement done if boot already measured ---
   if (handoff.measurement_completed) {
+    _reaction_sample = uint32_t(RTOS::get_time_ms());
+    _reaction_fresh = handoff.fast_path_measures != nullptr;
     _first_measurement_done = true;
   }
 
@@ -330,6 +332,8 @@ void Orchestrator::init(WakeCause cause, const BootHandoff &handoff) {
   _svc.led_service.touch_set_intensity(_settings.touch_led_intensity);
 
   // --- Common tail ---
+  if (_settings.reactions.mode)
+    update_back_led_indicator();
   _svc.ui_manager.sync_settings(_settings);
 
   if (!handoff.measurement_completed) {
@@ -470,6 +474,11 @@ uint32_t Orchestrator::compute_queue_timeout_ms() const {
     return static_cast<int32_t>(deadline - now) <= 0 ? 0u : deadline - now;
   };
 
+  if (_reaction_fresh && _settings.reactions.mode) {
+    next = std::min(next, until(_reaction_sample + REACTION_WINDOW_MS));
+    if (_reaction_scheduled)
+      next = std::min(next, until(_reaction_due));
+  }
   next = std::min(next, _tracking.time_until_expiry_ms());
   next = std::min(next, _sensors.next_timeout_ms(now, sensor_policy()));
 
@@ -608,6 +617,21 @@ void Orchestrator::check_ble_idle_timeout() {
 void Orchestrator::check_timers() {
   uint32_t now = static_cast<uint32_t>(RTOS::get_time_ms());
 
+  if (_reaction_fresh && _settings.reactions.mode) {
+    bool available = !_periph.active && _svc.ui_manager.current_screen() != Screen::AccelTest;
+    if (now - _reaction_sample >= REACTION_WINDOW_MS) {
+      _reaction_fresh = false;
+      _reaction_scheduled = false;
+      if (available)
+        update_back_led_indicator();
+    } else if (_reaction_scheduled && int32_t(now - _reaction_due) >= 0) {
+      auto cue = reactions::make(_settings.reactions.active(), reaction_strength(), now);
+      _reaction_due = now + cue.repeat_ms;
+      _reaction_scheduled = cue.count && _settings.buzzer_enabled;
+      if (available && _reaction_scheduled && !_svc.buzzer_service.is_playing())
+        _svc.buzzer_service.play(cue.notes, cue.count);
+    }
+  }
   _sensors.check_timers(now, sensor_policy());
 
   if (!_provisioning_sensitive_services_paused) {
@@ -1138,7 +1162,45 @@ void Orchestrator::apply_config_update(const GoConfigUpdate &update, GoConfigSou
 // Event handlers
 // ---------------------------------------------------------------------------
 
+float Orchestrator::reaction_strength() const {
+  const auto &m = _corrected_measures;
+  return reactions::level(_settings.reactions, m.pm_a.is_pm_25_valid() ? float(m.pm_a.pm_25) : -1.f,
+                          m.tvoc_nox.is_tvoc_index_valid() ? float(m.tvoc_nox.tvoc_index) : -1.f,
+                          m.co2.is_valid() ? float(m.co2.co2) : -1.f);
+}
+
 void Orchestrator::update_back_led_indicator() {
+  if (_settings.reactions.mode) {
+    auto now = uint32_t(RTOS::get_time_ms());
+    const auto &p = _settings.reactions.active();
+    float strength =
+        _reaction_fresh && now - _reaction_sample < REACTION_WINDOW_MS ? reaction_strength() : 0;
+    bool play = strength > 0 && _settings.buzzer_enabled && p[reactions::Voice];
+    if (play && !_reaction_scheduled)
+      _reaction_due = now;
+    _reaction_scheduled = play;
+    auto &led = _svc.led_service;
+    if (strength <= 0 || _settings.back_led_brightness == LedBrightness::Off) {
+      led.back_off();
+      return;
+    }
+    auto cue = reactions::make(p, strength, now);
+    switch (p[reactions::Effect]) {
+    case 1:
+      led.back_breathe(cue.rgb, cue.period_ms);
+      break;
+    case 2:
+      led.back_solid(cue.rgb);
+      break;
+    case 3:
+      led.back_blink(cue.rgb, cue.period_ms);
+      break;
+    default:
+      led.back_off();
+      break;
+    }
+    return;
+  }
   // Callers retain ownership guards while diagnostic effects are active.
   switch (_settings.back_led_indicator) {
   case BackLedIndicator::Aqi:
@@ -1188,6 +1250,8 @@ void Orchestrator::on_sensor_data(const MeasuresAGo &data, MeasurementOrigin ori
           static_cast<double>(_raw_measures.pm_a.pm_25),
           static_cast<double>(_corrected_measures.pm_a.pm_25));
 
+  _reaction_sample = uint32_t(RTOS::get_time_ms());
+  _reaction_fresh = true;
   _first_measurement_done = true;
 
   // Back LEDs — show the selected measurement, off for invalid. Suppressed
@@ -2324,7 +2388,12 @@ void Orchestrator::apply_settings_runtime_delta(const GoSettings &previous_setti
   const bool brightness_changed =
       previous_settings.back_led_brightness != _settings.back_led_brightness;
   // An explicit brightness change needs a color even before the first wake measurement.
-  if ((corrected_measures_changed || brightness_changed ||
+  const bool reaction_changed =
+      !(previous_settings.reactions == _settings.reactions) ||
+      (previous_settings.buzzer_enabled != _settings.buzzer_enabled && _settings.reactions.mode);
+  if (reaction_changed)
+    _reaction_scheduled = false;
+  if ((reaction_changed || corrected_measures_changed || brightness_changed ||
        previous_settings.back_led_indicator != _settings.back_led_indicator) &&
       !_periph.active && _svc.ui_manager.current_screen() != Screen::AccelTest) {
     update_back_led_indicator();

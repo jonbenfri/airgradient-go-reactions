@@ -80,6 +80,7 @@ constexpr const char *KEY_BACK_LED_BRIGHTNESS = "blb";
 constexpr const char *KEY_BACK_LED_INDICATOR = "bli";
 constexpr const char *KEY_TOUCH_LED_INTENSITY = "tlb";
 constexpr const char *KEY_BUZZER_ENABLED = "bv";
+constexpr const char *PROFILE_KEYS[] = {"rx1smoke", "rx1voc", "rx1geiger"};
 // Static IP — 5 uint32s persisted as ints. ip == 0 means DHCP.
 constexpr const char *KEY_STATIC_IP = "sip";
 constexpr const char *KEY_STATIC_NETMASK = "snm";
@@ -333,6 +334,12 @@ GoSettings load_go_settings(ConfigStore &store) {
     settings.back_led_indicator = static_cast<BackLedIndicator>(indicator);
   }
 
+  int rx = 0;
+  if (store.get_int("rx1mode", rx) == ConfigStoreResult::OK && rx >= 0 && rx <= 3)
+    settings.reactions.mode = rx;
+  for (int i = 0; i < 3; i++)
+    if (store.get_int(PROFILE_KEYS[i], rx) == ConfigStoreResult::OK)
+      reactions::decode(rx, settings.reactions.profiles[i]);
   bool buzzer_enabled = false;
   if (store.get_bool(KEY_BUZZER_ENABLED, buzzer_enabled) == ConfigStoreResult::OK) {
     settings.buzzer_enabled = buzzer_enabled;
@@ -382,7 +389,7 @@ bool GoSettings::equals(const GoSettings &other) const {
          wifi_enabled == other.wifi_enabled && auto_lock_seconds == other.auto_lock_seconds &&
          back_led_brightness == other.back_led_brightness &&
          back_led_indicator == other.back_led_indicator &&
-         touch_led_intensity == other.touch_led_intensity &&
+         touch_led_intensity == other.touch_led_intensity && reactions == other.reactions &&
          buzzer_enabled == other.buzzer_enabled && disable_cloud == other.disable_cloud &&
          local_server_enabled == other.local_server_enabled &&
          configuration_control == other.configuration_control &&
@@ -398,6 +405,12 @@ bool GoSettings::equals(const GoSettings &other) const {
 }
 
 bool is_go_settings_valid(const GoSettings &settings) {
+  if (settings.reactions.mode > reactions::Geiger)
+    return false;
+  for (const auto &profile : settings.reactions.profiles)
+    for (int i = 0; i < reactions::Count; i++)
+      if (profile[i] >= reactions::sizes[i])
+        return false;
   if (!is_chart_metric_valid(static_cast<int>(settings.pinned_chart))) {
     return false;
   }
@@ -528,6 +541,12 @@ bool save_go_settings(ConfigStore &store, const GoSettings &settings) {
       ConfigStoreResult::OK) {
     return false;
   }
+  for (int i = 0; i < 3; i++)
+    if (store.set_int(PROFILE_KEYS[i], reactions::encode(settings.reactions.profiles[i])) !=
+        ConfigStoreResult::OK)
+      return false;
+  if (store.set_int("rx1mode", settings.reactions.mode) != ConfigStoreResult::OK)
+    return false;
   if (store.set_bool(KEY_BUZZER_ENABLED, settings.buzzer_enabled) != ConfigStoreResult::OK) {
     return false;
   }

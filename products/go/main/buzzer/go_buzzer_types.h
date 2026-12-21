@@ -17,4 +17,5 @@
 struct Note {
   uint32_t freq_hz; ///< 0 = silence for the duration
   uint32_t duration_ms;
+  uint8_t intensity = 100; // percentage of configured duty
 };

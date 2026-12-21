@@ -39,6 +39,7 @@ public:
 
   bool init() override;
   bool set_freq(uint32_t freq_hz) override;
+  bool play_note(uint32_t hz, uint8_t intensity) override;
 
 private:
   Config _config;

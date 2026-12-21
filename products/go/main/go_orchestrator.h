@@ -283,6 +283,12 @@ private:
 
   // --- Event handlers ---
   void update_back_led_indicator();
+  float reaction_strength() const;
+  uint32_t _reaction_due = 0;
+  uint32_t _reaction_sample = 0;
+  bool _reaction_fresh = false;
+  bool _reaction_scheduled = false;
+  static constexpr uint32_t REACTION_WINDOW_MS = 30000;
   void on_sensor_data(const MeasuresAGo &data,
                       MeasurementOrigin origin = MeasurementOrigin::Scheduled);
   void on_pm_event(EventType type);

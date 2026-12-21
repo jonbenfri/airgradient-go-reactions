@@ -4,6 +4,7 @@
 #include "config_store.h"
 #include "go_config_types.h"
 #include "go_types.h"
+#include "go_reactions.h"
 #include "led/go_led_types.h"
 #include "measurement_corrections.h"
 #include "types/wifi_types.h"
@@ -35,6 +36,7 @@ struct GoSettings {
 
   // --- Buzzer ---
   bool buzzer_enabled = false;
+  reactions::Settings reactions{};
 
   // --- Connectivity ---
   bool local_server_enabled = false;

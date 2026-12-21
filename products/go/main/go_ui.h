@@ -385,9 +385,14 @@ private:
   uint8_t _setting_back_led_brightness = 0; // 0="Off"
   uint8_t _setting_back_led_indicator = 0;  // 0="AQI"
   uint8_t _setting_touch_led = 0;           // 0="Off"
-  uint8_t _setting_buzzer_volume = 0;       // 0="Off"
-  uint8_t _setting_local_server = 0;        // 0="Disable", 1="Enable"
-  uint8_t _setting_melody = 0;              // 0="Off"
+  reactions::Settings _reactions{};
+  bool _rx_edit = false;
+  uint8_t _rx_value = 0;
+  UIActionResult dispatch_reactions(InputSource source);
+  void populate_reactions(DisplayValues &v) const;
+  uint8_t _setting_buzzer_volume = 0; // 0="Off"
+  uint8_t _setting_local_server = 0;  // 0="Disable", 1="Enable"
+  uint8_t _setting_melody = 0;        // 0="Off"
 
   // Snackbar
   char _snackbar_text[48] = {};
