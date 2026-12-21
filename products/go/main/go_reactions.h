@@ -1,5 +1,5 @@
 #pragma once
-#include "buzzer/go_buzzer_types.h"
+#include "buzzer/go_waveform.h"
 #include "rgb.h"
 #include <algorithm>
 #include <array>
@@ -87,44 +87,18 @@ inline Cue make(const Profile &p, float strength, uint32_t seed) {
   float stretch = (0.6f + p[Length] * 0.2f) * (0.75f + strength * 0.65f);
   float pitch = (0.7f + p[Pitch] * 0.15f) * (0.85f + strength * 0.35f);
   uint8_t power = uint8_t((p[Intensity] + 1) * (5 + 15 * strength));
-  uint32_t duration = 0;
-  auto add = [&](int hz, int ms, int weight = 100) {
-    uint32_t time = std::max<uint32_t>(10, uint32_t(ms * stretch));
-    cue.notes[cue.count++] = {uint32_t(hz * pitch), time,
-                              uint8_t(std::max(1, power * weight / 100))};
-    duration += time;
-  };
-  switch (p[Voice]) {
-  case 1: // two raspy descending bursts
-    add(960, 23);
-    add(460, 40);
-    add(320, 61, 65);
-    add(0, 72);
-    add(810, 20);
-    add(510, 26);
-    add(370, 38, 70);
-    add(295, 56, 40);
-    break;
-  case 2: // intake, pause, sharp release and tail
-    add(680, 65, 32);
-    add(980, 58, 45);
-    add(1370, 50, 55);
-    add(0, 55);
-    add(3350, 23);
-    add(2090, 35);
-    add(1160, 65, 75);
-    add(730, 85, 35);
-    break;
-  case 3:
-    for (int i = 0; i < 3; i++) {
-      seed = seed * 1664525u + 1013904223u;
-      add(1100 + int(seed >> 20), 12, 100 - i * 25);
-    }
-    break;
-  case 4:
-    add(1760, 48);
-    add(2640, 85, 40);
-    break;
+  uint32_t duration;
+  if (p[Voice] <= 3) {
+    auto id = static_cast<Recording>(p[Voice]);
+    duration = uint32_t(waveform::duration(id) * stretch);
+    cue.notes[0] = {0, duration, power, id, uint8_t(100 * pitch)};
+    cue.count = 1;
+    seed = seed * 1664525u + 1013904223u;
+  } else {
+    cue.notes[0] = {uint32_t(1760 * pitch), uint32_t(48 * stretch), power};
+    cue.notes[1] = {uint32_t(2640 * pitch), uint32_t(85 * stretch), uint8_t(power * 40 / 100)};
+    duration = cue.notes[0].duration_ms + cue.notes[1].duration_ms;
+    cue.count = 2;
   }
   float pause = p[Voice] == 3 ? (90 + 850 * (1 - strength)) * (0.65f + (seed % 100) * 0.007f)
                               : 700 + 5200 * (1 - strength);

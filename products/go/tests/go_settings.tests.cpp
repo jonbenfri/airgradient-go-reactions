@@ -1296,10 +1296,27 @@ TEST_CASE("Reactions respect source, thresholds and severity", "[settings]") {
     auto a = make(p, .1f, 37), b = make(p, 1, 37);
     CHECK(a.repeat_ms > b.repeat_ms);
     CHECK(a.notes[0].intensity < b.notes[0].intensity);
-    CHECK(a.notes[0].freq_hz < b.notes[0].freq_hz);
+    CHECK(a.notes[0].pitch_percent < b.notes[0].pitch_percent);
     CHECK(a.notes[0].duration_ms < b.notes[0].duration_ms);
     CHECK(a.period_ms > b.period_ms);
     CHECK(a.rgb.g < b.rgb.g);
     CHECK(make(p, 0, 0).count == 0);
   }
+}
+
+TEST_CASE("Recorded cues preserve samples at unity and respect gain and duration", "[settings]") {
+  std::array<int8_t, 480> pcm{};
+  pcm.fill(80);
+  pcm[120] = -90;
+  Note note{0, 40, 100, Recording::Geiger, 100};
+  waveform::Player player(pcm.data(), note);
+  CHECK(player.sample(120) == -90);
+  CHECK(player.sample(240) == 80);
+  CHECK(player.sample(480) == 0);
+  note.duration_ms = 80;
+  note.intensity = 50;
+  waveform::Player longer(pcm.data(), note);
+  CHECK(longer.sample(240) == -45);
+  CHECK(longer.sample(500) == 40);
+  CHECK(longer.sample(960) == 0);
 }

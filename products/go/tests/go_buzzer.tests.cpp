@@ -39,6 +39,7 @@ class MockBuzzerDriver : public trompeloeil::mock_interface<BuzzerDriver> {
 public:
   IMPLEMENT_MOCK0(init);
   IMPLEMENT_MOCK1(set_freq);
+  IMPLEMENT_MOCK1(play_recording);
 };
 
 // ============================================================================
@@ -517,4 +518,20 @@ TEST_CASE("BuzzerService: mutators before start are no-ops", "[BuzzerService][li
   svc.acknowledge_refresh();
   svc.stop();
   CHECK_FALSE(svc.is_playing());
+}
+
+TEST_CASE("Buzzer queues a recorded cue and mutes at its deadline", "[BuzzerService]") {
+  TestFixture f;
+  f.build();
+  Note note{0, 40, 65, Recording::Geiger, 115};
+  REQUIRE_CALL(f.driver, play_recording(trompeloeil::_))
+      .WITH(_1.recording == Recording::Geiger && _1.pitch_percent == 115 && _1.intensity == 65)
+      .RETURN(true);
+  f.svc->play(&note, 1);
+  f.svc->pump_for_test(0);
+  f.svc->pump_for_test(39);
+  CHECK(f.svc->is_playing());
+  REQUIRE_CALL(f.driver, set_freq(0)).RETURN(true);
+  f.svc->pump_for_test(40);
+  CHECK_FALSE(f.svc->is_playing());
 }

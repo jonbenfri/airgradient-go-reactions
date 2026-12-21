@@ -2380,7 +2380,7 @@ constexpr const char *labels[] = {"Sound",     "Length",     "Pitch", "Repeat ra
                                   "Intensity", "LED effect", "Color", "Brightness",
                                   "LED speed", "Input",      "Mode",  "LED settings"};
 constexpr const char *modes[] = {"Off", "Smoke", "Fragrances", "Geiger"};
-constexpr const char *voices[] = {"Mute", "Cough", "Sneeze", "Static", "Ping"};
+constexpr const char *voices[] = {"Mute", "Cough", "Sneeze", "Geiger", "Ping"};
 constexpr const char *effects[] = {"Off", "Breathe", "Steady", "Blink"};
 constexpr const char *colors[] = {"Ember", "Violet", "Mint", "Blue", "White"};
 constexpr const char *sources[] = {"Strongest", "PM2.5", "TVOC", "CO2"};

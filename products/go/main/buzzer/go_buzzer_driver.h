@@ -19,6 +19,8 @@
 
 #ifndef TEST_HOST
 #include "driver/ledc.h"
+#include "esp_timer.h"
+#include "go_waveform.h"
 #endif
 
 class LedcBuzzer final : public BuzzerDriver {
@@ -40,8 +42,15 @@ public:
   bool init() override;
   bool set_freq(uint32_t freq_hz) override;
   bool play_note(uint32_t hz, uint8_t intensity) override;
+  bool play_recording(const Note &note) override;
 
 private:
   Config _config;
+#ifndef TEST_HOST
+  esp_timer_handle_t _audio_timer = nullptr;
+  waveform::Player _player{nullptr, Note{}};
+  int64_t _start_us = 0;
+  static void render(void *arg);
+#endif
   bool _ledc_ready = false;
 };

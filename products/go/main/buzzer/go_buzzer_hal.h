@@ -14,6 +14,7 @@
 #pragma once
 
 #include <cstdint>
+#include "go_buzzer_types.h"
 
 // ISR-safe:    no
 // Thread-safe: no. BuzzerService serializes access via the worker task.
@@ -29,4 +30,5 @@ public:
   /// Returns false on hardware error.
   virtual bool set_freq(uint32_t freq_hz) = 0;
   virtual bool play_note(uint32_t hz, uint8_t) { return set_freq(hz); }
+  virtual bool play_recording(const Note &) { return false; }
 };

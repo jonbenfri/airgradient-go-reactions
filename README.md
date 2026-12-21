@@ -12,10 +12,11 @@ Select Off under Mode to restore the regular indicator.
 | --- | --- | --- | --- |
 | Smoke | PM2.5 drives a double cough and breathing ember LEDs | [Watch](previews/smoke.mp4) | [WAV](previews/smoke.wav) |
 | Fragrances | TVOC index drives a sneeze and violet glow | [Watch](previews/fragrances.mp4) | [WAV](previews/fragrances.wav) |
-| Geiger | Strongest input drives irregular static clicks and blinking mint LEDs | [Watch](previews/geiger.mp4) | [WAV](previews/geiger.wav) |
+| Geiger | Strongest input drives recorded counter clicks and blinking mint LEDs | [Watch](previews/geiger.mp4) | [WAV](previews/geiger.wav) |
 
 Each eight-second simulation switches from low to full response halfway through.
-The examples use a five-LED layout and synthesized buzzer tones. Actual brightness,
+The examples use five LEDs and the same recording playback code as the firmware.
+The [three source clips](previews/sources.txt) are CC0. Actual brightness,
 tone and timing depend on the hardware. Run `python3 previews/render.py` on Linux
 with g++, Pillow, NumPy, DejaVu Sans and FFmpeg to regenerate them.
 

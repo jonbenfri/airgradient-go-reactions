@@ -20,8 +20,8 @@ fonts = [ImageFont.truetype("DejaVuSans" + style + ".ttf", size)
 names = ["Smoke", "Fragrances", "Geiger"]
 labels = [("Cough", "Ember breath", "PM2.5", 23, 75, "µg/m³"),
           ("Sneeze", "Steady violet", "TVOC index", 148, 300, ""),
-          ("Static", "Mint blink", "CO₂", 1040, 2000, "ppm")]
-rate = 48000
+          ("Geiger click", "Mint blink", "CO₂", 1040, 2000, "ppm")]
+rate = 12000
 fps = 20
 for mode, name in enumerate(names, 1):
     audio = np.zeros(rate * 8)
@@ -30,15 +30,9 @@ for mode, name in enumerate(names, 1):
         if m != mode:
             continue
         lights[high] = effect, np.array([r, g, b]), period
-        pos = (4000 * high + start) * 48
-        for hz, ms, power in zip(*[iter(notes)] * 3):
-            samples = audio[pos:pos + ms * 48]
-            if hz:
-                # Approximate the piezo with a band-limited PWM waveform.
-                phase = np.arange(len(samples)) * (2 * math.pi * hz / rate)
-                for k in range(1, 1 + 8400 // hz):
-                    samples += .18 * np.sin(math.pi * k * power / 200) * np.cos(k * phase) / k
-            pos += ms * 48
+        pos = (4000 * high + start) * 12
+        samples = audio[pos:pos+len(notes)]
+        samples[:] = np.array(notes[:len(samples)]) / 128
     base = out / name.lower()
     with wave.open(str(base) + ".wav", "wb") as wav:
         wav.setparams((1, 2, rate, 0, "NONE", ""))
