@@ -259,6 +259,7 @@ UIActionResult UIManager::handle_input(InputSource source, InputType type) {
     return dispatch_settings(source, type);
   case Screen::Reactions:
   case Screen::ReactionLights:
+  case Screen::ReactionSounds:
     return dispatch_reactions(source);
   case Screen::WifiSettings:
   case Screen::Operations:
@@ -365,6 +366,7 @@ DisplayValues UIManager::build_values(const BuildContext &ctx) const {
     break;
   case Screen::Reactions:
   case Screen::ReactionLights:
+  case Screen::ReactionSounds:
     populate_reactions(v);
     break;
   case Screen::WifiSettings:
@@ -485,6 +487,7 @@ bool UIManager::is_on_menu_screen() const {
   case Screen::WifiSettings:
   case Screen::Reactions:
   case Screen::ReactionLights:
+  case Screen::ReactionSounds:
   case Screen::Operations:
   case Screen::DisplayTouch:
   case Screen::SettingsChoice:
@@ -591,6 +594,8 @@ void UIManager::sync_settings(const GoSettings &s) {
   _setting_touch_led = static_cast<uint8_t>(s.touch_led_intensity);
   _reactions = s.reactions;
   _setting_buzzer_volume = s.buzzer_enabled ? 1 : 0;
+  if (_screen == Screen::ReactionSounds && !_setting_buzzer_volume && _group_index > 3)
+    _group_index = 3;
   _setting_local_server = s.local_server_enabled ? 1 : 0;
 }
 
@@ -812,11 +817,15 @@ void UIManager::navigate_back() {
     break;
   case Screen::Reactions:
   case Screen::ReactionLights:
+  case Screen::ReactionSounds:
     if (_rx_edit) {
       _rx_edit = false;
       break;
     }
-    if (_screen == Screen::ReactionLights) {
+    if (_screen == Screen::ReactionSounds) {
+      _screen = Screen::Reactions;
+      _group_index = 3;
+    } else if (_screen == Screen::ReactionLights) {
       _screen = Screen::Reactions;
       _group_index = 8;
     } else {
@@ -2372,9 +2381,9 @@ int UIManager::editing_measure_interval_seconds(SettingId id) const {
 
 namespace {
 using namespace reactions;
-constexpr uint8_t mode_field = Count, light_menu = Count + 1;
-constexpr uint8_t sound_rows[] = {mode_field, Voice,     Length,     Pitch,
-                                  Rate,       Intensity, light_menu, Source};
+constexpr uint8_t mode_field = Count, light_menu = Count + 1, sound_menu = Count + 2;
+constexpr uint8_t sound_rows[] = {mode_field, sound_menu, Length,     Pitch,
+                                  Rate,       Intensity,  light_menu, Source};
 constexpr uint8_t light_rows[] = {Effect, Color, Brightness, Speed};
 constexpr const char *labels[] = {"Sound",     "Length",     "Pitch", "Repeat rate",
                                   "Intensity", "LED effect", "Color", "Brightness",
@@ -2401,7 +2410,12 @@ const char *rx_label(uint8_t field, uint8_t value) {
     return bars[value];
   }
 }
-uint8_t rx_rows(Screen screen, uint8_t mode) {
+constexpr uint8_t preview_levels[] = {20, 60, 100};
+constexpr uint8_t first_preview = 4;
+uint8_t rx_rows(Screen screen, const reactions::Settings &settings, bool enabled) {
+  auto mode = settings.mode;
+  if (screen == Screen::ReactionSounds)
+    return enabled && settings.active()[Voice] ? 5 : 3;
   if (screen == Screen::ReactionLights)
     return 4;
   return mode == Off ? 1 : mode == Geiger ? 8 : 7;
@@ -2414,7 +2428,8 @@ UIActionResult UIManager::dispatch_reactions(InputSource source) {
   const auto *rows = _screen == Screen::ReactionLights ? light_rows : sound_rows;
   int delta = source == InputSource::TouchDown ? 1 : source == InputSource::TouchUp ? -1 : 0;
   if (!_rx_edit && delta) {
-    _group_index = wrap(_group_index + delta, 2 + rx_rows(_screen, mode));
+    _group_index =
+        wrap(_group_index + delta, 2 + rx_rows(_screen, _reactions, _setting_buzzer_volume));
     return result;
   }
   if (_group_index < 2) {
@@ -2426,11 +2441,27 @@ UIActionResult UIManager::dispatch_reactions(InputSource source) {
     }
     return result;
   }
-  auto field = rows[_group_index - 2];
+  if (_screen == Screen::ReactionSounds && _group_index >= 3) {
+    if (source != InputSource::TouchEnter)
+      return result;
+    if (_group_index == 3) {
+      _setting_buzzer_volume = !_setting_buzzer_volume;
+      result.action = UIAction::SettingsChanged;
+    } else if (_setting_buzzer_volume && _reactions.active()[Voice]) {
+      result.action = UIAction::PreviewReaction;
+      result.preview_percent = preview_levels[_group_index - first_preview];
+    }
+    return result;
+  }
+  auto field = _screen == Screen::ReactionSounds ? uint8_t(Voice) : rows[_group_index - 2];
   if (_rx_edit && delta) {
     int limit = field == mode_field ? 4 : reactions::sizes[field];
     _rx_value = wrap(_rx_value + delta, limit);
   } else if (source == InputSource::TouchEnter) {
+    if (field == sound_menu) {
+      open_settings_group(Screen::ReactionSounds);
+      return result;
+    }
     if (field == light_menu) {
       open_settings_group(Screen::ReactionLights);
       return result;
@@ -2451,10 +2482,29 @@ void UIManager::populate_reactions(DisplayValues &v) const {
   copy_row(v, 1, "Back", false);
   v.list.show_separator_after_back = true;
   v.list.selected_row = _group_index;
-  v.list.row_count = 2 + rx_rows(_screen, _reactions.mode);
+  v.list.row_count = 2 + rx_rows(_screen, _reactions, _setting_buzzer_volume);
   const auto *rows = _screen == Screen::ReactionLights ? light_rows : sound_rows;
   for (uint8_t i = 2; i < v.list.row_count; i++) {
-    auto field = rows[i - 2];
+    if (_screen == Screen::ReactionSounds && i >= 3) {
+      if (i == 3)
+        copy_row(v, i, _setting_buzzer_volume ? "Buzzer: On" : "Buzzer: Off", false);
+      else {
+        const char *samples[] = {"Play low (20%)", "Play medium (60%)", "Play high (100%)"};
+        copy_row(v, i, samples[i - first_preview], false);
+      }
+      if (i == 3 && (!_setting_buzzer_volume || !_reactions.active()[Voice])) {
+        copy_row(v, 4, !_setting_buzzer_volume ? "Enable buzzer to test" : "Choose sound to test",
+                 false);
+        v.list.row_count = 5;
+        break;
+      }
+      continue;
+    }
+    auto field = _screen == Screen::ReactionSounds ? uint8_t(Voice) : rows[i - 2];
+    if (field == sound_menu) {
+      copy_row(v, i, "Sound & preview >", false);
+      continue;
+    }
     if (field == light_menu) {
       copy_row(v, i, "LED settings >", false);
       continue;

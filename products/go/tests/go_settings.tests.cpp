@@ -1320,3 +1320,33 @@ TEST_CASE("Recorded cues preserve samples at unity and respect gain and duration
   CHECK(longer.sample(500) == 40);
   CHECK(longer.sample(960) == 0);
 }
+
+TEST_CASE("Preview preserves the first live cue and bounds the repeat sequence", "[settings]") {
+  reactions::Settings s;
+  for (auto p : s.profiles)
+    for (int voice = 0; voice <= 4; voice++)
+      for (int rate = 0; rate < 5; rate++)
+        for (int level : {20, 60, 100}) {
+          p[reactions::Voice] = voice;
+          p[reactions::Rate] = rate;
+          p[reactions::Pitch] = 4;
+          auto live = reactions::make(p, level / 100.f, 42);
+          auto preview = reactions::preview(p, level, 42);
+          REQUIRE(preview.count <= 8);
+          REQUIRE(preview.count >= live.count);
+          if (!voice) {
+            CHECK(preview.count == 0);
+            continue;
+          }
+          CHECK(preview.notes[0].recording == live.notes[0].recording);
+          CHECK(preview.notes[0].pitch_percent == live.notes[0].pitch_percent);
+          CHECK(preview.notes[0].intensity == live.notes[0].intensity);
+          uint32_t total = 0;
+          for (int i = 0; i < preview.count; i++) {
+            total += preview.notes[i].duration_ms;
+            if (i == live.count)
+              CHECK(total == live.repeat_ms);
+          }
+          CHECK(total <= 4000);
+        }
+}

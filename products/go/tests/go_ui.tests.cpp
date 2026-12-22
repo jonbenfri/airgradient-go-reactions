@@ -3272,3 +3272,31 @@ TEST_CASE("Sound and light editing saves on Enter and cancels on Back", "[UIMana
   double_press(ui);
   CHECK(ui.current_screen() == Screen::Reactions);
 }
+
+TEST_CASE("Reaction previews use the current sound and respect mute", "[UIManager]") {
+  UIManager ui(DEFAULT_UI_CONFIG);
+  GoSettings s;
+  s.reactions.mode = reactions::Geiger;
+  ui.sync_settings(s);
+  go_to_group(ui, "Sound & Light");
+  open_row(ui, "Sound & preview");
+  REQUIRE(ui.current_screen() == Screen::ReactionSounds);
+  CHECK(open_row(ui, "Enable buzzer").action == UIAction::None);
+  CHECK(open_row(ui, "Buzzer: Off").action == UIAction::SettingsChanged);
+  for (auto label : {"Play low", "Play medium", "Play high"}) {
+    auto result = open_row(ui, label);
+    CHECK(result.action == UIAction::PreviewReaction);
+    CHECK(result.preview_percent == (std::string(label) == "Play low"      ? 20
+                                     : std::string(label) == "Play medium" ? 60
+                                                                           : 100));
+  }
+  ui.apply_to_settings(s);
+  CHECK(s.buzzer_enabled);
+  CHECK(s.reactions.mode == reactions::Geiger);
+  double_press(ui);
+  CHECK(ui.current_screen() == Screen::Reactions);
+  s.reactions.profiles[2][reactions::Voice] = 0;
+  ui.sync_settings(s);
+  open_row(ui, "Sound & preview");
+  CHECK(open_row(ui, "Choose sound").action == UIAction::None);
+}

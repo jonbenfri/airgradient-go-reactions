@@ -628,7 +628,8 @@ void Orchestrator::check_timers() {
       auto cue = reactions::make(_settings.reactions.active(), reaction_strength(), now);
       _reaction_due = now + cue.repeat_ms;
       _reaction_scheduled = cue.count && _settings.buzzer_enabled;
-      if (available && _reaction_scheduled && !_svc.buzzer_service.is_playing())
+      if (available && _svc.ui_manager.current_screen() != Screen::ReactionSounds &&
+          _reaction_scheduled && !_svc.buzzer_service.is_playing())
         _svc.buzzer_service.play(cue.notes, cue.count);
     }
   }
@@ -1607,6 +1608,10 @@ void Orchestrator::on_input(const InputEventData &input) {
   const Screen screen_before = _svc.ui_manager.current_screen();
   UIActionResult result = _svc.ui_manager.handle_input(input.source, input.type);
 
+  if (screen_before == Screen::ReactionSounds &&
+      (result.action == UIAction::SettingsChanged ||
+       _svc.ui_manager.current_screen() != Screen::ReactionSounds))
+    _svc.buzzer_service.stop();
   switch (result.action) {
   case UIAction::StartTracking:
     start_tracking(result.duration_minutes);
@@ -1636,6 +1641,15 @@ void Orchestrator::on_input(const InputEventData &input) {
   case UIAction::SaveTag:
     save_tag(result.tag_index, result.tag_label);
     break;
+  case UIAction::PreviewReaction: {
+    if (_settings.buzzer_enabled && _settings.reactions.mode) {
+      auto cue = reactions::preview(_settings.reactions.active(), result.preview_percent,
+                                    static_cast<uint32_t>(RTOS::get_time_ms()));
+      if (cue.count)
+        _svc.buzzer_service.play(cue.notes, cue.count);
+    }
+    break;
+  }
   case UIAction::PlayMelody: {
     // Suppress input during blocking synced play so accumulated
     // touch/button events don't fire after the melody returns.

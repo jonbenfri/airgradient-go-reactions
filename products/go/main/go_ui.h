@@ -38,8 +38,9 @@ enum class UIAction : uint8_t {
   SettingsChanged, ///< UI Manager updated internal settings state.
   ClearData,
   CalibrateCo2,
-  SaveTag,                            ///< Accompanied by UIActionResult::tag_index.
-  PlayMelody,                         ///< Accompanied by UIActionResult::melody.
+  SaveTag,    ///< Accompanied by UIActionResult::tag_index.
+  PlayMelody, ///< Accompanied by UIActionResult::melody.
+  PreviewReaction,
   ConfirmSwitchProvisioningTransport, ///< User confirmed Yes on switch-transport overlay.
   ConfirmCancelProvisioning,          ///< User confirmed Yes on cancel-setup overlay.
   AckOnboarding,                      ///< Menu held on first-boot Getting Started.
@@ -94,6 +95,7 @@ struct UIActionResult {
   uint8_t tag_index = 0;
   const char *tag_label = nullptr; ///< Points to static tag label string.
   MelodySelect melody = MelodySelect::Off;
+  uint8_t preview_percent = 0;
 };
 
 // ---------------------------------------------------------------------------

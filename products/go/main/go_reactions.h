@@ -105,4 +105,24 @@ inline Cue make(const Profile &p, float strength, uint32_t seed) {
   cue.repeat_ms = duration + uint32_t(pause * 3 / (1 + p[Rate]));
   return cue;
 }
+
+// Audition repeats at their real spacing, bounded to four seconds.
+// Slow settings play once. Short counter clicks can repeat four times.
+inline Cue preview(const Profile &profile, uint8_t percent, uint32_t seed) {
+  Cue cue = make(profile, percent / 100.f, seed);
+  if (!cue.count)
+    return cue;
+  const auto count = cue.count;
+  uint32_t duration = 0;
+  for (int i = 0; i < count; i++)
+    duration += cue.notes[i].duration_ms;
+  uint32_t elapsed = duration;
+  for (int i = 1; i < 4 && elapsed + cue.repeat_ms <= 4000 && cue.count + 1 + count <= 8; i++) {
+    cue.notes[cue.count++] = {0, cue.repeat_ms - duration};
+    for (int j = 0; j < count; j++)
+      cue.notes[cue.count++] = cue.notes[j];
+    elapsed += cue.repeat_ms;
+  }
+  return cue;
+}
 } // namespace reactions

@@ -8,6 +8,10 @@ then press Enter to save. Enable **Operations → Buzzer** for sound and select
 **Display & Touch → LED Brightness** above Off for light. Start with low intensity.
 Select Off under Mode to restore the regular indicator.
 
+To test without tracking, open **Sound & Light → Sound & preview** after
+selecting a mode. Choose a sound, enable Buzzer and press Enter on Play low,
+Play medium or Play high. Back stops the preview.
+
 | Mode | Response | Simulation with sound | Audio |
 | --- | --- | --- | --- |
 | Smoke | PM2.5 drives a double cough and breathing ember LEDs | [Watch](previews/smoke.mp4) | [WAV](previews/smoke.wav) |

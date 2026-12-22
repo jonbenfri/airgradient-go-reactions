@@ -634,3 +634,17 @@ The buzzer driver modulates a 24 kHz PWM carrier. A task-dispatched timer
 uses elapsed time to skip late samples. Playback quality and timing under
 radio load require hardware verification. The preview bypasses the magnetic
 buzzer and its frequency response.
+
+### Sound previews
+
+Select a mode and open Sound & preview. Press Enter on Sound to edit the
+voice. The Buzzer row toggles the same persistent master switch as Operations.
+Choose a voice other than Mute and enable Buzzer to reveal Play low (20%),
+Play medium (60%) and Play high (100%). These percentages represent simulated
+sensor response levels. Each uses the saved length, pitch, intensity and
+repeat rate. No tracking, Wi-Fi or fresh sensor reading is required.
+
+A preview plays for up to four seconds and repeats up to four times if the
+interval allows. Another selection replaces playback. Back stops playback.
+Live sensor sounds pause in this submenu. Measurements, route logging and
+LED behavior continue unchanged.

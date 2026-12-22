@@ -18480,3 +18480,19 @@ TEST_CASE("Reactions follow fresh TVOC and respect the buzzer switch",
   A::on_sensor_data(orch, MeasuresAGo{});
   CHECK(test_spy::led_back_off_count == off + 1);
 }
+
+TEST_CASE("Sound preview works offline without a measurement", "[Orchestrator][reactions]") {
+  TestFixture f;
+  f.settings.reactions.mode = reactions::Smoke;
+  f.settings.buzzer_enabled = true;
+  auto orch = f.make_orchestrator();
+  A::unlock(orch);
+  f.ui_manager.sync_settings(f.settings);
+  enter_settings(f, orch);
+  open_ui_row(f, orch, "Sound & Light");
+  open_ui_row(f, orch, "Sound & preview");
+  auto before = test_spy::buzzer_play_count;
+  open_ui_row(f, orch, "Play high");
+  CHECK(test_spy::buzzer_play_count == before + 1);
+  CHECK(f.ui_manager.current_screen() == Screen::ReactionSounds);
+}
