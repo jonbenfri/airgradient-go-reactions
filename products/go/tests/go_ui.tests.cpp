@@ -3300,3 +3300,18 @@ TEST_CASE("Reaction previews use the current sound and respect mute", "[UIManage
   open_row(ui, "Sound & preview");
   CHECK(open_row(ui, "Choose sound").action == UIAction::None);
 }
+
+TEST_CASE("CO2 follows Geiger in mode selector and defaults to Gasp", "[UIManager]") {
+  UIManager ui(DEFAULT_UI_CONFIG);
+  GoSettings s;
+  s.reactions.mode = reactions::Geiger;
+  ui.sync_settings(s);
+  go_to_group(ui, "Sound & Light");
+  open_row(ui, "Mode");
+  press(ui, InputSource::TouchDown);
+  REQUIRE(press(ui, InputSource::TouchEnter).action == UIAction::SettingsChanged);
+  ui.apply_to_settings(s);
+  REQUIRE(s.reactions.mode == reactions::Co2);
+  open_row(ui, "Sound & preview");
+  select_row(ui, "Sound: Gasp");
+}

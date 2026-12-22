@@ -916,9 +916,9 @@ const char *chart_metric_label(const DisplayValues &v) {
   case Metric::Humidity:
     return "Humidity";
   case Metric::Tvoc:
-    return "TVOC";
+    return v.home.readings.tvoc_uses_raw() ? "TVOC raw" : "TVOC";
   case Metric::Nox:
-    return "NOx";
+    return v.home.readings.nox_uses_raw() ? "NOx raw" : "NOx";
   case Metric::Pressure:
     return "Pressure";
   case Metric::Altitude:
@@ -1865,9 +1865,9 @@ void DisplayService::_draw_home(const DisplayValues &v) {
   const int gas_cell = v.home.show_temp_hum ? 2 : 0;
   char value[24];
   format_int_index_value(value, sizeof(value), v.home.readings.tvoc_value());
-  draw_cell(&_u8g2, gas_cell, "TVOC", value, false);
+  draw_cell(&_u8g2, gas_cell, v.home.readings.tvoc_uses_raw() ? "TVOC raw" : "TVOC", value, false);
   format_int_index_value(value, sizeof(value), v.home.readings.nox_value());
-  draw_cell(&_u8g2, gas_cell + 1, "NOx", value, false);
+  draw_cell(&_u8g2, gas_cell + 1, v.home.readings.nox_uses_raw() ? "NOx raw" : "NOx", value, false);
   if (!v.home.show_temp_hum || !chart_visible) {
     format_pressure_value(value, sizeof(value), v.home.readings.pressure_hpa);
     draw_cell(&_u8g2, gas_cell + 2, "Pressure", value, false);

@@ -128,6 +128,7 @@ namespace {
 extern const int8_t cough[] asm("_binary_cough_pcm_start");
 extern const int8_t sneeze[] asm("_binary_sneeze_pcm_start");
 extern const int8_t geiger[] asm("_binary_geiger_pcm_start");
+extern const int8_t gasp[] asm("_binary_gasp_pcm_start");
 constexpr uint32_t carrier_hz = 24000;
 constexpr uint32_t tick_us = 1000 / waveform::samples_per_ms;
 } // namespace
@@ -163,6 +164,9 @@ bool LedcBuzzer::play_recording(const Note &note) {
     break;
   case Recording::Sneeze:
     pcm = sneeze;
+    break;
+  case Recording::Gasp:
+    pcm = gasp;
     break;
   case Recording::Geiger:
     pcm = geiger;

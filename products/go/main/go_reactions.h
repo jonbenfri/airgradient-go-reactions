@@ -5,7 +5,7 @@
 #include <array>
 
 namespace reactions {
-enum Mode : uint8_t { Off, Smoke, Fragrances, Geiger };
+enum Mode : uint8_t { Off, Smoke, Fragrances, Geiger, Co2 };
 enum Field : uint8_t {
   Voice,
   Length,
@@ -19,13 +19,14 @@ enum Field : uint8_t {
   Source,
   Count
 };
-constexpr uint8_t sizes[] = {5, 5, 5, 5, 5, 4, 5, 5, 5, 4};
+constexpr uint8_t sizes[] = {6, 5, 5, 5, 5, 4, 5, 5, 5, 4};
 using Profile = std::array<uint8_t, Count>;
 struct Settings {
   uint8_t mode = Off;
-  std::array<Profile, 3> profiles{{{1, 2, 2, 2, 2, 1, 0, 3, 2, 0},
+  std::array<Profile, 4> profiles{{{1, 2, 2, 2, 2, 1, 0, 3, 2, 0},
                                    {2, 2, 2, 2, 2, 2, 1, 3, 2, 0},
-                                   {3, 2, 2, 2, 2, 3, 2, 3, 2, 0}}};
+                                   {3, 2, 2, 2, 2, 3, 2, 3, 2, 0},
+                                   {5, 2, 2, 2, 2, 1, 3, 3, 2, 0}}};
   const Profile &active() const { return profiles[mode - 1]; }
   bool operator==(const Settings &s) const { return mode == s.mode && profiles == s.profiles; }
 };
@@ -57,6 +58,8 @@ inline float level(const Settings &s, float pm, float voc, float co2) {
     return x > start ? std::min(1.f, (x - start) / span) : 0.f;
   };
   float a = normalize(pm, 10, 65), b = normalize(voc, 110, 190), c = normalize(co2, 800, 1200);
+  if (s.mode == Co2)
+    return c;
   if (s.mode == Smoke)
     return a;
   if (s.mode == Fragrances)
@@ -88,8 +91,8 @@ inline Cue make(const Profile &p, float strength, uint32_t seed) {
   float pitch = (0.7f + p[Pitch] * 0.15f) * (0.85f + strength * 0.35f);
   uint8_t power = uint8_t((p[Intensity] + 1) * (5 + 15 * strength));
   uint32_t duration;
-  if (p[Voice] <= 3) {
-    auto id = static_cast<Recording>(p[Voice]);
+  if (p[Voice] != 4) {
+    auto id = p[Voice] == 5 ? Recording::Gasp : static_cast<Recording>(p[Voice]);
     duration = uint32_t(waveform::duration(id) * stretch);
     cue.notes[0] = {0, duration, power, id, uint8_t(100 * pitch)};
     cue.count = 1;

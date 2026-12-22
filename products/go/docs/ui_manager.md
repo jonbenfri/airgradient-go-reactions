@@ -600,7 +600,7 @@ one active mode. Press Enter to edit, use Up or Down to move the slider or
 cycle options, then press Enter to save. Double-press Enter to cancel an edit
 or go back. Each mode retains its own controls across restarts.
 
-- Sound offers Mute, Cough, Sneeze, Geiger and Ping. Length, pitch, repeat
+- Sound offers Mute, Cough, Sneeze, Geiger, Ping and Gasp. Length, pitch, repeat
   rate and intensity each have five steps. Intensity scales PWM duty.
 - LED settings offers Off, Breathe, Steady and Blink, five colors, brightness
   and speed. Speed affects Breathe and Blink. The active mode takes over the
@@ -613,7 +613,7 @@ or go back. Each mode retains its own controls across restarts.
 | --- | ---: | ---: |
 | Smoke or Geiger PM2.5 | 10 µg/m³ | 75 µg/m³ |
 | Fragrances or Geiger TVOC index | 110 | 300 |
-| Geiger CO2 | 800 ppm | 2000 ppm |
+| CO2 or Geiger CO2 | 800 ppm | 2000 ppm |
 
 The response increases linearly between each pair of levels. Higher values
 produce longer, higher, stronger sounds with shorter pauses, brighter lights
@@ -623,11 +623,11 @@ and leaves the sampling schedule unchanged. Use a short tracking interval
 for continuous feedback. These thresholds are design choices for sound
 effects and have no diagnostic meaning.
 
-Cough, Sneeze and Geiger play [CC0 recordings](../../../previews/sources.txt).
+Cough, Sneeze, Geiger and Gasp play [CC0 recordings](../../../previews/sources.txt).
 Ping remains a tone. The default voices occupy the same saved profile slots
 as the earlier synthesized effects. Run `python3 previews/prepare.py` from
 the repository root to regenerate the 12 kHz signed 8-bit samples with FFmpeg.
-The clips use 19,200 bytes in flash. The player reads them directly and
+The clips use 24,480 bytes in flash. The player reads them directly and
 overlaps short windows to adjust pitch and length independently.
 
 The buzzer driver modulates a 24 kHz PWM carrier. A task-dispatched timer

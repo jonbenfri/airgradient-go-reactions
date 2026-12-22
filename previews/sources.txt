@@ -2,4 +2,5 @@ CC0 1.0 sources from Freesound — https://creativecommons.org/publicdomain/zero
 cough — Strong Double Cough by qubodup https://freesound.org/people/qubodup/sounds/743360/
 sneeze — Sneeze 01.aiff by SoundCollectah https://freesound.org/people/SoundCollectah/sounds/167642/
 geiger — Civil Defense Geiger Counter, Lionel Model 6B by parabolix https://freesound.org/people/parabolix/sounds/417424/
+gasp — Male Gasp 3.wav by jawbutch https://freesound.org/people/jawbutch/sounds/344416/ (0.18–0.62 seconds, gain and fades)
 Cropped HQ previews converted to 12 kHz mono IMA ADPCM with 128-byte blocks. The .ima.wav files are compact source clips. prepare.py expands the clips into signed 8-bit PCM for firmware playback. Geiger reuses one isolated click at irregular intervals.

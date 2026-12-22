@@ -153,7 +153,7 @@ private:
   std::size_t _write_attempt_count = 0;
 };
 
-static constexpr std::size_t GO_SETTINGS_WRITE_COUNT = 39;
+static constexpr std::size_t GO_SETTINGS_WRITE_COUNT = 40;
 
 // ============================================================================
 // Defaults — load from empty store returns struct defaults
@@ -1324,7 +1324,7 @@ TEST_CASE("Recorded cues preserve samples at unity and respect gain and duration
 TEST_CASE("Preview preserves the first live cue and bounds the repeat sequence", "[settings]") {
   reactions::Settings s;
   for (auto p : s.profiles)
-    for (int voice = 0; voice <= 4; voice++)
+    for (int voice = 0; voice <= 5; voice++)
       for (int rate = 0; rate < 5; rate++)
         for (int level : {20, 60, 100}) {
           p[reactions::Voice] = voice;
@@ -1349,4 +1349,22 @@ TEST_CASE("Preview preserves the first live cue and bounds the repeat sequence",
           }
           CHECK(total <= 4000);
         }
+}
+
+TEST_CASE("CO2 gasp uses only validated CO2 and retains its own profile", "[settings]") {
+  using namespace reactions;
+  FakeConfigStore store;
+  GoSettings s;
+  auto &rx = s.reactions;
+  rx.mode = Co2;
+  CHECK(level(rx, 100, 400, -1) == 0);
+  CHECK(level(rx, 100, 400, 800) == 0);
+  CHECK(level(rx, -1, -1, 1400) == 0.5f);
+  CHECK(level(rx, -1, -1, 2200) == 1);
+  auto cue = preview(rx.active(), 60, 42);
+  CHECK(cue.notes[0].recording == Recording::Gasp);
+  rx.profiles[Co2 - 1][Pitch] = 4;
+  REQUIRE(save_go_settings(store, s));
+  CHECK(load_go_settings(store).reactions == rx);
+  CHECK(rx.profiles[Geiger - 1][Voice] == 3);
 }

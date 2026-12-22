@@ -3511,6 +3511,10 @@
       ],
       "steps": [
         {
+          "action": "Check gas labels during warmup. Select CO2 and simulate 800, 1400 and 2000 ppm on a fixture.",
+          "expected_result": "Raw fallback readings have a raw label. CO2 starts silent, then the gasp and breathing blue LEDs grow stronger. Geiger keeps its separate profile."
+        },
+        {
           "action": "Without Wi-Fi or tracking, select Smoke and open Sound & preview. Turn on Buzzer, play low and high, then change pitch and repeat. Press Back during playback.",
           "expected_result": "The cough changes with level and pitch, playback stops on Back and no session starts. Mute or Buzzer Off hides playback choices."
         },

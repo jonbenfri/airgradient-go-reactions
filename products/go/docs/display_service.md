@@ -626,13 +626,13 @@ triggers.
 | CO2 | Integer ppm; >9999: "9999+" |
 | Temperature | One decimal, °C or °F; conversion: `F = C * 9/5 + 32` |
 | Humidity | Integer percent |
-| TVOC/NOx | Valid index, otherwise valid raw signal; no unit suffix |
+| TVOC/NOx | Valid index, otherwise valid raw signal with a raw label |
 | Pressure | Integer hPa; >9999: "9999+ hPa" |
 | Altitude | Integer meters by default; `preferences.use_feet` converts with `m × 3.28084` and renders the full rounded value with `ft`; meters >9999 render `9999+ m` |
 | Invalid | "-" for any metric |
 
 The gas fallback applies independently to each dashboard cell and the current
-value in chart browsing. `DisplayReadings` and the RTC display snapshot carry
+value in chart browsing. A raw fallback adds `raw` to the label. `DisplayReadings` and the RTC display snapshot carry
 separate raw and index fields. Chart samples and Min/Max use the valid index
 fields from cached measurements.
 

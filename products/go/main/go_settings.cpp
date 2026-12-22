@@ -80,7 +80,7 @@ constexpr const char *KEY_BACK_LED_BRIGHTNESS = "blb";
 constexpr const char *KEY_BACK_LED_INDICATOR = "bli";
 constexpr const char *KEY_TOUCH_LED_INTENSITY = "tlb";
 constexpr const char *KEY_BUZZER_ENABLED = "bv";
-constexpr const char *PROFILE_KEYS[] = {"rx1smoke", "rx1voc", "rx1geiger"};
+constexpr const char *PROFILE_KEYS[] = {"rx1smoke", "rx1voc", "rx1geiger", "rx1co2"};
 // Static IP — 5 uint32s persisted as ints. ip == 0 means DHCP.
 constexpr const char *KEY_STATIC_IP = "sip";
 constexpr const char *KEY_STATIC_NETMASK = "snm";
@@ -335,9 +335,9 @@ GoSettings load_go_settings(ConfigStore &store) {
   }
 
   int rx = 0;
-  if (store.get_int("rx1mode", rx) == ConfigStoreResult::OK && rx >= 0 && rx <= 3)
+  if (store.get_int("rx1mode", rx) == ConfigStoreResult::OK && rx >= 0 && rx <= reactions::Co2)
     settings.reactions.mode = rx;
-  for (int i = 0; i < 3; i++)
+  for (int i = 0; i < reactions::Co2; i++)
     if (store.get_int(PROFILE_KEYS[i], rx) == ConfigStoreResult::OK)
       reactions::decode(rx, settings.reactions.profiles[i]);
   bool buzzer_enabled = false;
@@ -405,7 +405,7 @@ bool GoSettings::equals(const GoSettings &other) const {
 }
 
 bool is_go_settings_valid(const GoSettings &settings) {
-  if (settings.reactions.mode > reactions::Geiger)
+  if (settings.reactions.mode > reactions::Co2)
     return false;
   for (const auto &profile : settings.reactions.profiles)
     for (int i = 0; i < reactions::Count; i++)
@@ -541,7 +541,7 @@ bool save_go_settings(ConfigStore &store, const GoSettings &settings) {
       ConfigStoreResult::OK) {
     return false;
   }
-  for (int i = 0; i < 3; i++)
+  for (int i = 0; i < reactions::Co2; i++)
     if (store.set_int(PROFILE_KEYS[i], reactions::encode(settings.reactions.profiles[i])) !=
         ConfigStoreResult::OK)
       return false;

@@ -36,7 +36,7 @@ idf_component_register(
          "fg_learning/fg_learning_controller.cpp"
          "fg_learning/fg_learning_runner.cpp"
          "fg_learning/fg_learning_journal.cpp"
-    EMBED_FILES "buzzer/clips/cough.pcm" "buzzer/clips/sneeze.pcm" "buzzer/clips/geiger.pcm"
+    EMBED_FILES "buzzer/clips/cough.pcm" "buzzer/clips/sneeze.pcm" "buzzer/clips/geiger.pcm" "buzzer/clips/gasp.pcm"
     INCLUDE_DIRS "." "led" "buzzer" "accel" "fg_learning"
     PRIV_INCLUDE_DIRS "efuse/include"
     PRIV_REQUIRES efuse esp_timer

@@ -8,6 +8,7 @@ constexpr uint32_t duration(Recording id) {
   return id == Recording::Cough    ? 860
          : id == Recording::Sneeze ? 700
          : id == Recording::Geiger ? 40
+         : id == Recording::Gasp   ? 440
                                    : 0;
 }
 

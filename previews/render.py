@@ -17,10 +17,11 @@ with tempfile.TemporaryDirectory() as d:
 
 fonts = [ImageFont.truetype("DejaVuSans" + style + ".ttf", size)
          for style, size in [("-Bold", 15), ("-Bold", 40), ("", 20), ("", 15)]]
-names = ["Smoke", "Fragrances", "Geiger"]
+names = ["Smoke", "Fragrances", "Geiger", "CO2"]
 labels = [("Cough", "Ember breath", "PM2.5", 23, 75, "µg/m³"),
           ("Sneeze", "Steady violet", "TVOC index", 148, 300, ""),
-          ("Geiger click", "Mint blink", "CO₂", 1040, 2000, "ppm")]
+          ("Geiger click", "Mint blink", "CO₂", 1040, 2000, "ppm"),
+          ("Gasp", "Blue breath", "CO₂", 1040, 2000, "ppm")]
 rate = 12000
 fps = 20
 for mode, name in enumerate(names, 1):

@@ -13,7 +13,7 @@
 #pragma once
 
 #include <cstdint>
-enum class Recording : uint8_t { None, Cough, Sneeze, Geiger };
+enum class Recording : uint8_t { None, Cough, Sneeze, Geiger, Gasp };
 
 struct Note {
   uint32_t freq_hz; ///< 0 = silence for the duration

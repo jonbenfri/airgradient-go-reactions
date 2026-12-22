@@ -1,7 +1,7 @@
 # AirGradient GO Reactions
 
 An unofficial fork of [AirGradient firmware](https://github.com/Open-Air-Foundation/firmware-mono)
-with three optional sound and light profiles for the portable GO.
+with four optional sound and light profiles for the portable GO.
 
 Open **Settings → Sound & Light**. Press Enter on Mode, change it with Up or Down,
 then press Enter to save. Enable **Operations → Buzzer** for sound and select
@@ -17,10 +17,11 @@ Play medium or Play high. Back stops the preview.
 | Smoke | PM2.5 drives a double cough and breathing ember LEDs | [Watch](previews/smoke.mp4) | [WAV](previews/smoke.wav) |
 | Fragrances | TVOC index drives a sneeze and violet glow | [Watch](previews/fragrances.mp4) | [WAV](previews/fragrances.wav) |
 | Geiger | Strongest input drives recorded counter clicks and blinking mint LEDs | [Watch](previews/geiger.mp4) | [WAV](previews/geiger.wav) |
+| CO2 | CO2 drives a gasp and breathing blue LEDs | [Watch](previews/co2.mp4) | [WAV](previews/co2.wav) |
 
 Each eight-second simulation switches from low to full response halfway through.
 The examples use five LEDs and the same recording playback code as the firmware.
-The [three source clips](previews/sources.txt) are CC0. Actual brightness,
+The [four source clips](previews/sources.txt) are CC0. Actual brightness,
 tone and timing depend on the hardware. Run `python3 previews/render.py` on Linux
 with g++, Pillow, NumPy, DejaVu Sans and FFmpeg to regenerate them.
 

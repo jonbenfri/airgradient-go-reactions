@@ -2388,8 +2388,8 @@ constexpr uint8_t light_rows[] = {Effect, Color, Brightness, Speed};
 constexpr const char *labels[] = {"Sound",     "Length",     "Pitch", "Repeat rate",
                                   "Intensity", "LED effect", "Color", "Brightness",
                                   "LED speed", "Input",      "Mode",  "LED settings"};
-constexpr const char *modes[] = {"Off", "Smoke", "Fragrances", "Geiger"};
-constexpr const char *voices[] = {"Mute", "Cough", "Sneeze", "Geiger", "Ping"};
+constexpr const char *modes[] = {"Off", "Smoke", "Fragrances", "Geiger", "CO2"};
+constexpr const char *voices[] = {"Mute", "Cough", "Sneeze", "Geiger", "Ping", "Gasp"};
 constexpr const char *effects[] = {"Off", "Breathe", "Steady", "Blink"};
 constexpr const char *colors[] = {"Ember", "Violet", "Mint", "Blue", "White"};
 constexpr const char *sources[] = {"Strongest", "PM2.5", "TVOC", "CO2"};
@@ -2455,7 +2455,7 @@ UIActionResult UIManager::dispatch_reactions(InputSource source) {
   }
   auto field = _screen == Screen::ReactionSounds ? uint8_t(Voice) : rows[_group_index - 2];
   if (_rx_edit && delta) {
-    int limit = field == mode_field ? 4 : reactions::sizes[field];
+    int limit = field == mode_field ? 5 : reactions::sizes[field];
     _rx_value = wrap(_rx_value + delta, limit);
   } else if (source == InputSource::TouchEnter) {
     if (field == sound_menu) {
