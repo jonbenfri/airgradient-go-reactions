@@ -15,10 +15,12 @@
 #include <cstdint>
 enum class Recording : uint8_t { None, Cough, Sneeze, Geiger, Gasp };
 
+enum class Playback : uint8_t { Original, OneBit, Resonant };
 struct Note {
   uint32_t freq_hz; ///< 0 = silence for the duration
   uint32_t duration_ms;
   uint8_t intensity = 100; // percentage of configured duty
   Recording recording = Recording::None;
   uint8_t pitch_percent = 100;
+  Playback playback = Playback::Original;
 };

@@ -1,4 +1,74 @@
-# AirGradient GO Reactions
+# AirGradient GO audio test
+
+This experimental branch boots directly to an audio menu. It skips sensor
+monitoring, tracking, radios and the startup chime. Test settings reset at
+boot. The buzzer works even if sound is disabled in the normal firmware.
+
+For a GO already running Reactions in ota_1, stop tracking, connect USB and
+run these commands from the repository. Leave USB connected until verification
+finishes. See [USB requirements](#repeat-usb-updates-on-linux).
+
+```bash
+git fetch origin audio-test &&
+git switch audio-test &&
+./update-go.sh --deploy
+```
+
+Start at arm's length with the default Sneeze and Level 20%. Select **Play A B C**
+with Down and press Enter. The same recording plays three times with half a
+second of silence between tests. Compare loudness and recognizability separately.
+
+| Row | Action |
+| --- | --- |
+| Clip | Choose Sneeze, Geiger, Gasp or Cough |
+| Level | Adjust drive from 10 to 100% in steps of 10 |
+| Hz | Adjust C and Test tone from 1500 to 4000 Hz in steps of 100 |
+| A Original | Play the recording at its native pitch and duration |
+| B One-bit | Switch the ultrasonic carrier on for positive waveform peaks |
+| C Resonant | Use the clip's changing loudness to drive a tone, initially 2700 Hz |
+| Play A B C | Compare all three methods in order |
+| Ping | Play the two-tone reference |
+| Test tone | Play a quarter-second tone at the selected frequency |
+
+Up and Down move the highlight. Enter plays or toggles editing. While editing,
+Up raises values and Down lowers them. Tap Power to stop. Hold Power to shut
+down. The unit also shuts down after ten idle minutes. No sound plays on boot.
+The level controls electrical drive. Perceived volume can vary sharply.
+
+## Restore normal monitoring
+
+Reinstall the full firmware using the main branch. Both deployments leave the
+original ota_0 intact. Switching Git branches alone does not change the GO.
+
+```bash
+git switch main && ./update-go.sh --deploy
+```
+
+## Repeat USB updates on Linux
+
+Run [update-go.sh](update-go.sh) from this checkout on audio-test with ESP-IDF 5.5
+installed. Each command fast-forwards from origin/audio-test and builds the GO.
+Keep tracked files clean. Use only with a trusted origin.
+
+- `./update-go.sh --build-only` builds without USB.
+- `./update-go.sh --check` also checks the backup and reads the GO over USB.
+  The device resets during checks. No flash writes occur.
+- `./update-go.sh --deploy` includes those checks, writes the application to
+  ota_1 at 0x210000 and verifies it. Stop tracking and close serial monitors
+  first. Keep USB connected through DEPLOYMENT SUCCESSFUL.
+
+USB modes require a 4 MB ESP32-C5 GO already booting custom firmware from
+ota_1 with the original ota_0 intact and no flash encryption or secure boot.
+The script replaces the selected application in place. An interrupted write
+can require USB recovery. Keep the full backup private and available.
+
+The script uses GO_IDF, then IDF_PATH, then
+`$HOME/hobbies/software/esp/esp-idf`. Set GO_BACKUP to an absolute directory
+if there is more than one backup or it lives outside `../backups/GO-*`.
+It must contain original-flash.bin, SHA256SUMS and flash-info.txt with the
+esptool BASE MAC used to identify the USB device.
+
+## Normal firmware features on main
 
 An unofficial fork of [AirGradient firmware](https://github.com/Open-Air-Foundation/firmware-mono)
 with four optional sound and light profiles for the portable GO.
@@ -33,30 +103,6 @@ with g++, Pillow, NumPy, DejaVu Sans and FFmpeg to regenerate them.
 
 See [controls and thresholds](products/go/docs/ui_manager.md#sound-and-light).
 These effects cannot identify smoke or perfume, detect radiation or replace safety alarms.
-
-## Repeat USB updates on Linux
-
-Run [update-go.sh](update-go.sh) from this checkout on main with ESP-IDF 5.5
-installed. Each command fast-forwards from origin/main and builds the GO.
-Keep tracked files clean. Use only with a trusted origin.
-
-- `./update-go.sh --build-only` builds without USB.
-- `./update-go.sh --check` also checks the backup and reads the GO over USB.
-  The device resets during checks. No flash writes occur.
-- `./update-go.sh --deploy` includes those checks, writes the application to
-  ota_1 at 0x210000 and verifies it. Stop tracking and close serial monitors
-  first. Keep USB connected through DEPLOYMENT SUCCESSFUL.
-
-USB modes require a 4 MB ESP32-C5 GO already booting custom firmware from
-ota_1 with the original ota_0 intact and no flash encryption or secure boot.
-The script replaces the selected application in place. An interrupted write
-can require USB recovery. Keep the full backup private and available.
-
-The script uses GO_IDF, then IDF_PATH, then
-`$HOME/hobbies/software/esp/esp-idf`. Set GO_BACKUP to an absolute directory
-if there is more than one backup or it lives outside `../backups/GO-*`.
-It must contain original-flash.bin, SHA256SUMS and flash-info.txt with the
-esptool BASE MAC used to identify the USB device.
 
 ## Upstream firmware
 

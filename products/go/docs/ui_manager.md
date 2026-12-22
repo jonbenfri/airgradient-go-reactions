@@ -1,5 +1,8 @@
 # UI Manager
 
+On the [audio-test branch](../../../README.md), app_main uses AudioLab directly.
+The normal monitor UI described below is inactive during this experiment.
+
 Product-specific UI state machine for AirGradient Go. Manages screen
 navigation, menu/list selection, metric browsing, snackbar notifications,
 and chart data extraction.

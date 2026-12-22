@@ -6,6 +6,7 @@
  */
 
 #include "go_settings.h"
+#include "audio_lab.h"
 #include "go_runtime_policy.h"
 
 #include <cstddef>
@@ -1391,4 +1392,75 @@ TEST_CASE("Threshold pairs persist independently and recover from invalid storag
         Settings{}.thresholds[FragranceVoc]);
   r.thresholds[SmokePm] = {50, 50};
   CHECK_FALSE(save_go_settings(store, s));
+}
+
+TEST_CASE("Audio lab compares identical clips with bounded duty and gaps", "[audio]") {
+  AudioLab lab;
+  CHECK(lab.level == 20);
+  CHECK(lab.hz == 2700);
+  CHECK(lab.row == AudioLab::Original);
+  for (int i = 0; i < 4; i++) {
+    lab.clip = i;
+    lab.row = AudioLab::Compare;
+    lab.enter();
+    REQUIRE(lab.count == 5);
+    for (int j = 0; j < 5; j++) {
+      auto &n = lab.notes[j];
+      if (j % 2) {
+        CHECK(n.freq_hz == 0);
+        CHECK(n.duration_ms == 500);
+        CHECK(n.recording == Recording::None);
+        continue;
+      }
+      CHECK(n.playback == Playback(j / 2));
+      CHECK(n.recording == Recording(i + 1));
+      CHECK(n.intensity == 20);
+      CHECK(n.duration_ms == waveform::duration(n.recording));
+    }
+  }
+  lab.row = AudioLab::Level;
+  lab.enter();
+  lab.move(-1);
+  CHECK(lab.level == 30);
+  for (int i = 0; i < 20; i++)
+    lab.move(1);
+  CHECK(lab.level == 10);
+  lab.enter();
+  lab.move(1);
+  CHECK(lab.row == AudioLab::Hz);
+  lab.row = AudioLab::Tone;
+  lab.enter();
+  CHECK(lab.notes[0].freq_hz == 2700);
+  CHECK(lab.notes[0].recording == Recording::None);
+  lab.row = AudioLab::Ping;
+  lab.enter();
+  CHECK(lab.count == 2);
+  CHECK(lab.notes[1].freq_hz == 3168);
+}
+
+TEST_CASE("Audio lab drive follows waveform and never exceeds tone ceiling", "[audio]") {
+  std::array<int8_t, 480> pcm{};
+  for (int i = 0; i < 480; i++)
+    pcm[i] = i % 2 ? 127 : -128;
+  for (auto mode : {Playback::Original, Playback::OneBit, Playback::Resonant}) {
+    for (int power = 10; power <= 100; power += 10) {
+      Note note{2700, 40, uint8_t(power), Recording::Geiger, 100, mode};
+      waveform::Player p(pcm.data(), note);
+      CHECK(p.drive(-1) == 0);
+      CHECK(p.drive(480) == 0);
+      for (int i = 0; i < 480; i++) {
+        auto d = p.drive(i);
+        REQUIRE(d >= 0);
+        REQUIRE(d <= 256);
+      }
+      if (mode == Playback::Original)
+        CHECK(p.drive(99) == 128 + p.sample(99));
+      if (mode == Playback::OneBit) {
+        CHECK(p.drive(98) == 0);
+        CHECK(p.drive(99) == 256 * power / 100);
+      }
+      if (mode == Playback::Resonant)
+        CHECK(p.drive(98) == 2 * (128 * power / 100));
+    }
+  }
 }

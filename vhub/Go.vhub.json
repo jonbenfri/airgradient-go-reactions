@@ -3497,54 +3497,25 @@
       ]
     },
     {
-      "id": "go.settings.reactions",
-      "title": "Sensor-driven sound and light",
-      "objective": "Verify profiles, master switches and indicator restoration.",
+      "id": "go.audio.test",
+      "title": "Standalone audio comparison",
+      "objective": "Compare recording methods at equal drive settings.",
       "category": "Settings",
       "sub_category": "Sound and Light",
-      "applicability": [
-        "V1",
-        "V2"
-      ],
-      "setup": [
-        "Record original settings. Use short tracking intervals and simulated sensor readings on a test fixture."
-      ],
+      "applicability": ["V1", "V2"],
+      "setup": ["Install the audio-test branch on a test GO."],
       "steps": [
         {
-          "action": "Compare Play high for Sneeze, Cough, Geiger and Gasp against the previous build at identical middle intensity, pitch and length. Keep listening distance fixed.",
-          "expected_result": "Record whether each clip sounds louder and remains recognizable. Check for harsh distortion and verify that Ping and the startup chime remain unchanged."
+          "action": "Boot, select Play A B C and press Enter. Repeat for every clip.",
+          "expected_result": "Boot is silent. Original, one-bit and resonant playback use the selected clip with half-second pauses. Record audibility and recognition separately."
         },
         {
-          "action": "Select Fragrances. Use Thresholds to set TVOC above to 100 and full to 120. Reboot and simulate 100, 104 and 120 with Buzzer on. Toggle Master LED between Off and Mid.",
-          "expected_result": "Up raises values and Down lowers them without wrapping. The saved readings produce zero, 20% and full response. Master LED mirrors Display & Touch and leaves sound unchanged. The normal indicator shows as paused until Mode is Off."
-        },
-        {
-          "action": "Check gas labels during warmup. Select CO2 and simulate 800, 1400 and 2000 ppm on a fixture.",
-          "expected_result": "Raw fallback readings have a raw label. CO2 starts silent, then the gasp and breathing blue LEDs grow stronger. Geiger keeps its separate profile."
-        },
-        {
-          "action": "Without Wi-Fi or tracking, select Smoke and open Sound & preview. Turn on Buzzer, play low and high, then change pitch and repeat. Press Back during playback.",
-          "expected_result": "The cough changes with level and pitch, playback stops on Back and no session starts. Mute or Buzzer Off hides playback choices."
-        },
-        {
-          "action": "Enable Buzzer and Dim LED brightness. Select Smoke with a PM2.5 reading of 23, then 75.",
-          "expected_result": "A recorded double cough and breathing amber light become stronger and more frequent."
-        },
-        {
-          "action": "Switch to Fragrances with a TVOC index of 300. Change LED color and length. Power cycle.",
-          "expected_result": "The recorded sneeze and steady light use the chosen settings after reboot. Smoke retains its previous profile."
-        },
-        {
-          "action": "Select Geiger and CO2. Change CO2 from 800 to 2000 ppm. Mute Buzzer, then disable LED brightness.",
-          "expected_result": "Recorded counter clicks and mint blinks start above threshold. Each master switch suppresses its output."
-        },
-        {
-          "action": "Restore brightness and select Off.",
-          "expected_result": "The original indicator resumes and reactions stop."
+          "action": "Raise level with Up, lower with Down, try Ping and Test tone, then tap Power during a comparison.",
+          "expected_result": "Level stops at 10 and 100 percent. Hz affects Test tone and Resonant. Power stops the sequence."
         }
       ],
       "cleanup": [
-        "Restore original settings and stop tracking."
+        "Redeploy main and verify normal monitoring resumes."
       ],
       "references": [
         "products/go/docs/ui_manager.md"

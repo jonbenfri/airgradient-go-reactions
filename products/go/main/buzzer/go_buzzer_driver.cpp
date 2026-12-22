@@ -141,13 +141,7 @@ void LedcBuzzer::render(void *arg) {
   auto elapsed = esp_timer_get_time() - self._start_us;
   int frame = int(elapsed * waveform::samples_per_ms / 1000);
   auto &player = self._player;
-  uint32_t duty = 0;
-  if (frame < player.output) {
-    // Keep peak duty below the normal tone limit on the low-side switch.
-    int ramp = std::min<int>({frame, player.output - 1 - frame, 24});
-    duty = (128 * ramp / 24 + player.sample(frame)) * LEDC_DUTY_MAX * self._config.duty_percent /
-           25600;
-  }
+  uint32_t duty = player.drive(frame) * LEDC_DUTY_MAX * self._config.duty_percent / 25600;
   ledc_set_duty(LEDC_LOW_SPEED_MODE, channel, duty);
   ledc_update_duty(LEDC_LOW_SPEED_MODE, channel);
 }
@@ -183,12 +177,13 @@ bool LedcBuzzer::play_recording(const Note &note) {
     if (esp_timer_create(&args, &_audio_timer) != ESP_OK)
       return false;
   }
+  const bool resonant = note.playback == Playback::Resonant;
   if (ledc_set_freq(LEDC_LOW_SPEED_MODE, static_cast<ledc_timer_t>(_config.ledc_timer),
-                    carrier_hz) != ESP_OK)
+                    resonant ? note.freq_hz : carrier_hz) != ESP_OK)
     return false;
   _player = waveform::Player(pcm, note);
   _start_us = esp_timer_get_time();
-  return esp_timer_start_periodic(_audio_timer, tick_us) == ESP_OK;
+  return esp_timer_start_periodic(_audio_timer, resonant ? 2000 : tick_us) == ESP_OK;
 #else
   (void)note;
   return false;

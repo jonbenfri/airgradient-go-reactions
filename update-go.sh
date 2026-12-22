@@ -8,12 +8,12 @@ case "$*" in
 esac
 cd "$(dirname "$(realpath "$0")")"
 root=$PWD
-echo "=== Updating main ==="
-[[ $(git branch --show-current) == main ]] || stop "Switch to main first"
+echo "=== Updating audio-test ==="
+[[ $(git branch --show-current) == audio-test ]] || stop "Switch to audio-test first"
 git diff --quiet HEAD -- || stop "Save tracked changes before updating"
 before=$(git rev-parse HEAD)
-GIT_TERMINAL_PROMPT=0 git pull --ff-only origin main
-[[ $(git rev-parse HEAD) == "$(git rev-parse FETCH_HEAD)" ]] || stop "Local commits differ from origin/main"
+GIT_TERMINAL_PROMPT=0 git pull --ff-only origin audio-test
+[[ $(git rev-parse HEAD) == "$(git rev-parse FETCH_HEAD)" ]] || stop "Local commits differ from origin/audio-test"
 if ! git diff --quiet "$before" HEAD -- update-go.sh; then
     exec bash "$root/update-go.sh" "$mode"
 fi
