@@ -638,7 +638,9 @@ Cough, Sneeze, Geiger and Gasp play [CC0 recordings](../../../previews/sources.t
 Ping remains a tone. The default voices occupy the same saved profile slots
 as the earlier synthesized effects. Run `python3 previews/prepare.py` from
 the repository root to regenerate the 12 kHz signed 8-bit samples with FFmpeg.
-The clips use 24,480 bytes in flash. The player reads them directly and
+Preparation reduces bass below 450 Hz, boosts the band around 2.5 kHz
+and uses soft saturation to increase average level. The startup chime and
+PWM limits stay unchanged. The clips use 24,480 bytes in flash. The player reads them directly and
 overlaps short windows to adjust pitch and length independently.
 
 The buzzer driver modulates a 24 kHz PWM carrier. A task-dispatched timer

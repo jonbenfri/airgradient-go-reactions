@@ -3511,6 +3511,10 @@
       ],
       "steps": [
         {
+          "action": "Compare Play high for Sneeze, Cough, Geiger and Gasp against the previous build at identical middle intensity, pitch and length. Keep listening distance fixed.",
+          "expected_result": "Record whether each clip sounds louder and remains recognizable. Check for harsh distortion and verify that Ping and the startup chime remain unchanged."
+        },
+        {
           "action": "Select Fragrances. Use Thresholds to set TVOC above to 100 and full to 120. Reboot and simulate 100, 104 and 120 with Buzzer on. Toggle Master LED between Off and Mid.",
           "expected_result": "Up raises values and Down lowers them without wrapping. The saved readings produce zero, 20% and full response. Master LED mirrors Display & Touch and leaves sound unchanged. The normal indicator shows as paused until Mode is Off."
         },
