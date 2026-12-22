@@ -389,7 +389,8 @@ private:
   uint8_t _setting_touch_led = 0;           // 0="Off"
   reactions::Settings _reactions{};
   bool _rx_edit = false;
-  uint8_t _rx_value = 0;
+  uint16_t _rx_value = 0;
+  bool _rx_coarse = false;
   UIActionResult dispatch_reactions(InputSource source);
   void populate_reactions(DisplayValues &v) const;
   uint8_t _setting_buzzer_volume = 0; // 0="Off"

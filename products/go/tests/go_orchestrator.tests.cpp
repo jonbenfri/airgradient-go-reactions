@@ -18458,7 +18458,8 @@ TEST_CASE("Reactions follow fresh TVOC and respect the buzzer switch",
   TestFixture f;
   f.settings.onboarding_done = true;
   f.settings.reactions.mode = reactions::Fragrances;
-  f.settings.back_led_brightness = LedBrightness::Mid;
+  f.settings.reactions.thresholds[reactions::FragranceVoc] = {100, 120};
+  f.settings.back_led_brightness = GENERATE(LedBrightness::Off, LedBrightness::Mid);
   f.settings.buzzer_enabled = GENERATE(true, false);
   auto orch = f.make_orchestrator();
   ALLOW_CALL(f.mock_config, get_int(trompeloeil::_, trompeloeil::_))
@@ -18471,10 +18472,11 @@ TEST_CASE("Reactions follow fresh TVOC and respect the buzzer switch",
   const auto lights = test_spy::led_back_solid_count;
   const auto sounds = test_spy::buzzer_play_count;
   MeasuresAGo data{};
-  data.tvoc_nox.tvoc_index = 220;
+  data.tvoc_nox.tvoc_index = 104;
   A::on_sensor_data(orch, data);
   A::check_timers(orch);
-  CHECK(test_spy::led_back_solid_count == lights + 1);
+  CHECK(test_spy::led_back_solid_count ==
+        lights + (f.settings.back_led_brightness != LedBrightness::Off));
   CHECK(test_spy::buzzer_play_count == sounds + (f.settings.buzzer_enabled ? 1 : 0));
   const auto off = test_spy::led_back_off_count;
   A::on_sensor_data(orch, MeasuresAGo{});

@@ -54,6 +54,7 @@ enum class Screen : uint8_t {
   TrackingStatus,    ///< Read-only current-session and GPS details
   Reactions,
   ReactionLights,
+  ReactionThresholds,
   ReactionSounds,
 };
 

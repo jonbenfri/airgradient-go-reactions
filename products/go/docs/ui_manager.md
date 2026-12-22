@@ -605,9 +605,20 @@ or go back. Each mode retains its own controls across restarts.
 - LED settings offers Off, Breathe, Steady and Blink, five colors, brightness
   and speed. Speed affects Breathe and Blink. The active mode takes over the
   regular back indicator. The master buzzer and LED brightness still apply.
-- Geiger input offers Strongest, PM2.5, TVOC or CO2. Strongest uses the
+  Master LED changes the shared Display & Touch brightness. Off silences
+  only the rear lights. The Brightness slider scales the selected effect
+  within that limit. Display & Touch shows the paused indicator selection
+  until Mode returns to Off. Touch LED remains independent.
+- Geiger input under Thresholds offers Strongest, PM2.5, TVOC or CO2. Strongest uses the
   maximum of valid scaled values. This is a relative effect level, separate
   from the displayed AQI.
+
+Up increases numeric values and Down decreases them. Sliders stop at their
+limits. In Thresholds, Above is the last silent reading and Full is the
+first reading at maximum response. Press Enter on Step to switch between
+Fine and Coarse. PM2.5 and TVOC use steps of 1 or 10 from 0 to 500.
+CO2 uses steps of 25 or 250 ppm from 0 to 10,000 ppm. Each pair stays
+ordered. Geiger saves three independent pairs. The default values are below.
 
 | Input | Silent through | Full response at |
 | --- | ---: | ---: |

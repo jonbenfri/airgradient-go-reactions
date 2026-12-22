@@ -3315,3 +3315,55 @@ TEST_CASE("CO2 follows Geiger in mode selector and defaults to Gasp", "[UIManage
   open_row(ui, "Sound & preview");
   select_row(ui, "Sound: Gasp");
 }
+
+TEST_CASE("Reaction sliders increase on Up and clamp, thresholds save on Enter", "[UIManager]") {
+  UIManager ui(DEFAULT_UI_CONFIG);
+  GoSettings s;
+  s.reactions.mode = reactions::Fragrances;
+  ui.sync_settings(s);
+  go_to_group(ui, "Sound & Light");
+  auto edit = [&](const char *row, InputSource key, int times) {
+    open_row(ui, row);
+    while (times--)
+      press(ui, key);
+    REQUIRE(press(ui, InputSource::TouchEnter).action == UIAction::SettingsChanged);
+    ui.apply_to_settings(s);
+  };
+  edit("Pitch", InputSource::TouchUp, 4);
+  CHECK(s.reactions.active()[reactions::Pitch] == 4);
+  edit("Pitch", InputSource::TouchDown, 1);
+  CHECK(s.reactions.active()[reactions::Pitch] == 3);
+  open_row(ui, "LED settings");
+  edit("Brightness", InputSource::TouchDown, 1);
+  CHECK(s.reactions.active()[reactions::Brightness] == 2);
+  edit("Master LED", InputSource::TouchUp, 5);
+  CHECK(s.back_led_brightness == LedBrightness::Bright);
+  double_press(ui);
+  open_row(ui, "Thresholds");
+  open_row(ui, "Step: Fine");
+  edit("TVOC above", InputSource::TouchDown, 1);
+  edit("TVOC full", InputSource::TouchDown, 18);
+  CHECK(reactions::level(s.reactions, -1, 104, -1) == 0.2f);
+  edit("TVOC above", InputSource::TouchUp, 3);
+  CHECK(s.reactions.thresholds[reactions::FragranceVoc].start == 119);
+  double_press(ui);
+  CHECK(ui.current_screen() == Screen::Reactions);
+}
+
+TEST_CASE("Geiger offers separate thresholds and input selection", "[UIManager]") {
+  UIManager ui(DEFAULT_UI_CONFIG);
+  GoSettings s;
+  s.reactions.mode = reactions::Geiger;
+  ui.sync_settings(s);
+  go_to_group(ui, "Sound & Light");
+  open_row(ui, "Thresholds");
+  open_row(ui, "Input");
+  press(ui, InputSource::TouchDown);
+  press(ui, InputSource::TouchEnter);
+  open_row(ui, "CO2 full");
+  press(ui, InputSource::TouchUp);
+  press(ui, InputSource::TouchEnter);
+  ui.apply_to_settings(s);
+  CHECK(s.reactions.active()[reactions::Source] == 1);
+  CHECK(s.reactions.thresholds[reactions::GeigerCo2].full == 2025);
+}

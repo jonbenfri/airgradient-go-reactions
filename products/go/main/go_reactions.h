@@ -21,14 +21,39 @@ enum Field : uint8_t {
 };
 constexpr uint8_t sizes[] = {6, 5, 5, 5, 5, 4, 5, 5, 5, 4};
 using Profile = std::array<uint8_t, Count>;
+enum RangeId : uint8_t {
+  SmokePm,
+  FragranceVoc,
+  Co2Ppm,
+  GeigerPm,
+  GeigerVoc,
+  GeigerCo2,
+  RangeCount
+};
+inline int step(int id) { return id == Co2Ppm || id == GeigerCo2 ? 25 : 1; }
+inline int maximum(int id) { return step(id) == 25 ? 10000 : 500; }
+struct Threshold {
+  uint16_t start, full;
+  bool valid(int id) const {
+    return start < full && full <= maximum(id) && start % step(id) == 0 && full % step(id) == 0;
+  }
+  bool operator==(const Threshold &t) const { return start == t.start && full == t.full; }
+  float strength(float x) const {
+    return x > start && full > start ? std::min(1.f, (x - start) / (full - start)) : 0.f;
+  }
+};
 struct Settings {
+  std::array<Threshold, RangeCount> thresholds{
+      {{10, 75}, {110, 300}, {800, 2000}, {10, 75}, {110, 300}, {800, 2000}}};
   uint8_t mode = Off;
   std::array<Profile, 4> profiles{{{1, 2, 2, 2, 2, 1, 0, 3, 2, 0},
                                    {2, 2, 2, 2, 2, 2, 1, 3, 2, 0},
                                    {3, 2, 2, 2, 2, 3, 2, 3, 2, 0},
                                    {5, 2, 2, 2, 2, 1, 3, 3, 2, 0}}};
   const Profile &active() const { return profiles[mode - 1]; }
-  bool operator==(const Settings &s) const { return mode == s.mode && profiles == s.profiles; }
+  bool operator==(const Settings &s) const {
+    return mode == s.mode && profiles == s.profiles && thresholds == s.thresholds;
+  }
 };
 
 // Three bits per setting in a versioned NVS key.
@@ -54,16 +79,15 @@ inline void decode(int value, Profile &p) {
 inline float level(const Settings &s, float pm, float voc, float co2) {
   if (!s.mode)
     return 0;
-  auto normalize = [](float x, float start, float span) {
-    return x > start ? std::min(1.f, (x - start) / span) : 0.f;
-  };
-  float a = normalize(pm, 10, 65), b = normalize(voc, 110, 190), c = normalize(co2, 800, 1200);
-  if (s.mode == Co2)
-    return c;
+  const auto &t = s.thresholds;
   if (s.mode == Smoke)
-    return a;
+    return t[SmokePm].strength(pm);
   if (s.mode == Fragrances)
-    return b;
+    return t[FragranceVoc].strength(voc);
+  if (s.mode == Co2)
+    return t[Co2Ppm].strength(co2);
+  float a = t[GeigerPm].strength(pm), b = t[GeigerVoc].strength(voc),
+        c = t[GeigerCo2].strength(co2);
   const float choices[] = {std::max({a, b, c}), a, b, c};
   return choices[s.active()[Source]];
 }

@@ -8,6 +8,12 @@ then press Enter to save. Enable **Operations → Buzzer** for sound and select
 **Display & Touch → LED Brightness** above Off for light. Start with low intensity.
 Select Off under Mode to restore the regular indicator.
 
+Open **Thresholds** to set where sound and light start and reach full strength.
+Up increases a slider and Down decreases it. For a test at TVOC 104, choose
+Fragrances, set TVOC above to 100 and TVOC full to 120 for a 20% response.
+**LED settings → Master LED** controls the same brightness as Display & Touch.
+The usual AQI or CO₂ indicator pauses while a reaction mode is selected.
+
 To test without tracking, open **Sound & Light → Sound & preview** after
 selecting a mode. Choose a sound, enable Buzzer and press Enter on Play low,
 Play medium or Play high. Back stops the preview.

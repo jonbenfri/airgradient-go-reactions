@@ -153,7 +153,7 @@ private:
   std::size_t _write_attempt_count = 0;
 };
 
-static constexpr std::size_t GO_SETTINGS_WRITE_COUNT = 40;
+static constexpr std::size_t GO_SETTINGS_WRITE_COUNT = 46;
 
 // ============================================================================
 // Defaults — load from empty store returns struct defaults
@@ -1367,4 +1367,28 @@ TEST_CASE("CO2 gasp uses only validated CO2 and retains its own profile", "[sett
   REQUIRE(save_go_settings(store, s));
   CHECK(load_go_settings(store).reactions == rx);
   CHECK(rx.profiles[Geiger - 1][Voice] == 3);
+}
+
+TEST_CASE("Threshold pairs persist independently and recover from invalid storage", "[settings]") {
+  using namespace reactions;
+  FakeConfigStore store;
+  auto s = load_go_settings(store);
+  auto &r = s.reactions;
+  r.mode = Fragrances;
+  CHECK(level(r, -1, 104, -1) == 0);
+  r.thresholds[FragranceVoc] = {100, 120};
+  CHECK(level(r, -1, 100, -1) == 0);
+  CHECK(level(r, -1, 104, -1) == 0.2f);
+  CHECK(level(r, -1, 125, -1) == 1);
+  r.mode = Geiger;
+  CHECK(level(r, -1, 104, -1) == 0);
+  r.thresholds[GeigerCo2] = {500, 1000};
+  CHECK(level(r, 11, 104, 750) == 0.5f);
+  REQUIRE(save_go_settings(store, s));
+  CHECK(load_go_settings(store).reactions == r);
+  store.set_int("rx2voc", (110 << 16) | 110);
+  CHECK(load_go_settings(store).reactions.thresholds[FragranceVoc] ==
+        Settings{}.thresholds[FragranceVoc]);
+  r.thresholds[SmokePm] = {50, 50};
+  CHECK_FALSE(save_go_settings(store, s));
 }

@@ -81,6 +81,8 @@ constexpr const char *KEY_BACK_LED_INDICATOR = "bli";
 constexpr const char *KEY_TOUCH_LED_INTENSITY = "tlb";
 constexpr const char *KEY_BUZZER_ENABLED = "bv";
 constexpr const char *PROFILE_KEYS[] = {"rx1smoke", "rx1voc", "rx1geiger", "rx1co2"};
+constexpr const char *RANGE_KEYS[] = {"rx2pm", "rx2voc", "rx2co2", "rx2gpm", "rx2gvoc", "rx2gco2"};
+static_assert(sizeof(RANGE_KEYS) / sizeof(*RANGE_KEYS) == reactions::RangeCount);
 // Static IP — 5 uint32s persisted as ints. ip == 0 means DHCP.
 constexpr const char *KEY_STATIC_IP = "sip";
 constexpr const char *KEY_STATIC_NETMASK = "snm";
@@ -335,6 +337,13 @@ GoSettings load_go_settings(ConfigStore &store) {
   }
 
   int rx = 0;
+  for (int i = 0; i < reactions::RangeCount; i++) {
+    if (store.get_int(RANGE_KEYS[i], rx) == ConfigStoreResult::OK && rx >= 0) {
+      reactions::Threshold t{uint16_t(rx), uint16_t(rx >> 16)};
+      if (t.valid(i))
+        settings.reactions.thresholds[i] = t;
+    }
+  }
   if (store.get_int("rx1mode", rx) == ConfigStoreResult::OK && rx >= 0 && rx <= reactions::Co2)
     settings.reactions.mode = rx;
   for (int i = 0; i < reactions::Co2; i++)
@@ -405,6 +414,9 @@ bool GoSettings::equals(const GoSettings &other) const {
 }
 
 bool is_go_settings_valid(const GoSettings &settings) {
+  for (int i = 0; i < reactions::RangeCount; i++)
+    if (!settings.reactions.thresholds[i].valid(i))
+      return false;
   if (settings.reactions.mode > reactions::Co2)
     return false;
   for (const auto &profile : settings.reactions.profiles)
@@ -545,6 +557,11 @@ bool save_go_settings(ConfigStore &store, const GoSettings &settings) {
     if (store.set_int(PROFILE_KEYS[i], reactions::encode(settings.reactions.profiles[i])) !=
         ConfigStoreResult::OK)
       return false;
+  for (int i = 0; i < reactions::RangeCount; i++) {
+    const auto &t = settings.reactions.thresholds[i];
+    if (store.set_int(RANGE_KEYS[i], (int(t.full) << 16) | t.start) != ConfigStoreResult::OK)
+      return false;
+  }
   if (store.set_int("rx1mode", settings.reactions.mode) != ConfigStoreResult::OK)
     return false;
   if (store.set_bool(KEY_BUZZER_ENABLED, settings.buzzer_enabled) != ConfigStoreResult::OK) {

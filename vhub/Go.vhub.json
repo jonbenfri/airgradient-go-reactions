@@ -3511,6 +3511,10 @@
       ],
       "steps": [
         {
+          "action": "Select Fragrances. Use Thresholds to set TVOC above to 100 and full to 120. Reboot and simulate 100, 104 and 120 with Buzzer on. Toggle Master LED between Off and Mid.",
+          "expected_result": "Up raises values and Down lowers them without wrapping. The saved readings produce zero, 20% and full response. Master LED mirrors Display & Touch and leaves sound unchanged. The normal indicator shows as paused until Mode is Off."
+        },
+        {
           "action": "Check gas labels during warmup. Select CO2 and simulate 800, 1400 and 2000 ppm on a fixture.",
           "expected_result": "Raw fallback readings have a raw label. CO2 starts silent, then the gasp and breathing blue LEDs grow stronger. Geiger keeps its separate profile."
         },

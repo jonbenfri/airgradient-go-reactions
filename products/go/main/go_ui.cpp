@@ -259,6 +259,7 @@ UIActionResult UIManager::handle_input(InputSource source, InputType type) {
     return dispatch_settings(source, type);
   case Screen::Reactions:
   case Screen::ReactionLights:
+  case Screen::ReactionThresholds:
   case Screen::ReactionSounds:
     return dispatch_reactions(source);
   case Screen::WifiSettings:
@@ -366,6 +367,7 @@ DisplayValues UIManager::build_values(const BuildContext &ctx) const {
     break;
   case Screen::Reactions:
   case Screen::ReactionLights:
+  case Screen::ReactionThresholds:
   case Screen::ReactionSounds:
     populate_reactions(v);
     break;
@@ -487,6 +489,7 @@ bool UIManager::is_on_menu_screen() const {
   case Screen::WifiSettings:
   case Screen::Reactions:
   case Screen::ReactionLights:
+  case Screen::ReactionThresholds:
   case Screen::ReactionSounds:
   case Screen::Operations:
   case Screen::DisplayTouch:
@@ -817,6 +820,7 @@ void UIManager::navigate_back() {
     break;
   case Screen::Reactions:
   case Screen::ReactionLights:
+  case Screen::ReactionThresholds:
   case Screen::ReactionSounds:
     if (_rx_edit) {
       _rx_edit = false;
@@ -825,6 +829,9 @@ void UIManager::navigate_back() {
     if (_screen == Screen::ReactionSounds) {
       _screen = Screen::Reactions;
       _group_index = 3;
+    } else if (_screen == Screen::ReactionThresholds) {
+      _screen = Screen::Reactions;
+      _group_index = 9;
     } else if (_screen == Screen::ReactionLights) {
       _screen = Screen::Reactions;
       _group_index = 8;
@@ -1986,7 +1993,7 @@ void UIManager::populate_settings_group_rows(DisplayValues &v) const {
       (void)snprintf(label, sizeof(label), "LED Brightness");
       break;
     case SettingId::BackLedIndicator:
-      (void)snprintf(label, sizeof(label), "LED Indicator: %s",
+      (void)snprintf(label, sizeof(label), _reactions.mode ? "LED paused: %s" : "LED Indicator: %s",
                      LED_INDICATOR_OPTIONS[_setting_back_led_indicator]);
       break;
     case SettingId::TouchLed:
@@ -2382,12 +2389,33 @@ int UIManager::editing_measure_interval_seconds(SettingId id) const {
 namespace {
 using namespace reactions;
 constexpr uint8_t mode_field = Count, light_menu = Count + 1, sound_menu = Count + 2;
+constexpr uint8_t threshold_menu = Count + 3, lower_field = Count + 4, upper_field = Count + 5,
+                  step_field = Count + 6, master_field = Count + 7;
 constexpr uint8_t sound_rows[] = {mode_field, sound_menu, Length,     Pitch,
-                                  Rate,       Intensity,  light_menu, Source};
-constexpr uint8_t light_rows[] = {Effect, Color, Brightness, Speed};
-constexpr const char *labels[] = {"Sound",     "Length",     "Pitch", "Repeat rate",
-                                  "Intensity", "LED effect", "Color", "Brightness",
-                                  "LED speed", "Input",      "Mode",  "LED settings"};
+                                  Rate,       Intensity,  light_menu, threshold_menu};
+constexpr uint8_t light_rows[] = {Effect, Color, Brightness, Speed, master_field};
+uint8_t rx_field(Screen screen, uint8_t mode, int row) {
+  if (screen == Screen::ReactionSounds)
+    return Voice;
+  if (screen == Screen::ReactionLights)
+    return light_rows[row - 2];
+  if (screen != Screen::ReactionThresholds)
+    return sound_rows[row - 2];
+  if (mode == Geiger && row == 2)
+    return Source;
+  if (row == (mode == Geiger ? 9 : 4))
+    return step_field;
+  return (row - (mode == Geiger ? 3 : 2)) % 2 ? upper_field : lower_field;
+}
+int range_id(uint8_t mode, int row) {
+  if (mode == Geiger)
+    return GeigerPm + (row - 3) / 2;
+  return mode == Smoke ? SmokePm : mode == Fragrances ? FragranceVoc : Co2Ppm;
+}
+constexpr const char *labels[] = {
+    "Sound",      "Length",     "Pitch",     "Repeat rate", "Intensity", "LED effect",
+    "Color",      "Brightness", "LED speed", "Input",       "Mode",      "LED settings",
+    "Sound menu", "Thresholds", "Above",     "Full",        "Step",      "Master LED"};
 constexpr const char *modes[] = {"Off", "Smoke", "Fragrances", "Geiger", "CO2"};
 constexpr const char *voices[] = {"Mute", "Cough", "Sneeze", "Geiger", "Ping", "Gasp"};
 constexpr const char *effects[] = {"Off", "Breathe", "Steady", "Blink"};
@@ -2396,6 +2424,8 @@ constexpr const char *sources[] = {"Strongest", "PM2.5", "TVOC", "CO2"};
 constexpr const char *bars[] = {"[|----]", "[-|---]", "[--|--]", "[---|-]", "[----|]"};
 const char *rx_label(uint8_t field, uint8_t value) {
   switch (field) {
+  case master_field:
+    return LED_BRIGHTNESS_OPTIONS[value];
   case mode_field:
     return modes[value];
   case Voice:
@@ -2417,15 +2447,16 @@ uint8_t rx_rows(Screen screen, const reactions::Settings &settings, bool enabled
   if (screen == Screen::ReactionSounds)
     return enabled && settings.active()[Voice] ? 5 : 3;
   if (screen == Screen::ReactionLights)
-    return 4;
-  return mode == Off ? 1 : mode == Geiger ? 8 : 7;
+    return 5;
+  if (screen == Screen::ReactionThresholds)
+    return mode == Geiger ? 8 : 3;
+  return mode == Off ? 1 : 8;
 }
 } // namespace
 
 UIActionResult UIManager::dispatch_reactions(InputSource source) {
   UIActionResult result{};
   auto &mode = _reactions.mode;
-  const auto *rows = _screen == Screen::ReactionLights ? light_rows : sound_rows;
   int delta = source == InputSource::TouchDown ? 1 : source == InputSource::TouchUp ? -1 : 0;
   if (!_rx_edit && delta) {
     _group_index =
@@ -2453,11 +2484,42 @@ UIActionResult UIManager::dispatch_reactions(InputSource source) {
     }
     return result;
   }
-  auto field = _screen == Screen::ReactionSounds ? uint8_t(Voice) : rows[_group_index - 2];
+  auto field = rx_field(_screen, mode, _group_index);
+  if (field == lower_field || field == upper_field) {
+    int id = range_id(mode, _group_index);
+    auto &t = _reactions.thresholds[id];
+    auto &value = field == lower_field ? t.start : t.full;
+    int unit = reactions::step(id);
+    if (_rx_edit && delta) {
+      int lo = field == lower_field ? 0 : t.start + unit;
+      int hi = field == lower_field ? t.full - unit : reactions::maximum(id);
+      _rx_value = std::clamp(int(_rx_value) - delta * unit * (_rx_coarse ? 10 : 1), lo, hi);
+    } else if (source == InputSource::TouchEnter) {
+      if (_rx_edit) {
+        value = _rx_value;
+        result.action = UIAction::SettingsChanged;
+      } else
+        _rx_value = value;
+      _rx_edit = !_rx_edit;
+    }
+    return result;
+  }
   if (_rx_edit && delta) {
-    int limit = field == mode_field ? 5 : reactions::sizes[field];
-    _rx_value = wrap(_rx_value + delta, limit);
+    int limit = field == mode_field ? 5 : field == master_field ? 4 : reactions::sizes[field];
+    bool slider = field == Length || field == Pitch || field == Rate || field == Intensity ||
+                  field == Brightness || field == Speed || field == master_field;
+    _rx_value =
+        slider ? std::clamp(int(_rx_value) - delta, 0, limit - 1) : wrap(_rx_value + delta, limit);
   } else if (source == InputSource::TouchEnter) {
+    if (field == threshold_menu) {
+      _rx_coarse = false;
+      open_settings_group(Screen::ReactionThresholds);
+      return result;
+    }
+    if (field == step_field) {
+      _rx_coarse = !_rx_coarse;
+      return result;
+    }
     if (field == sound_menu) {
       open_settings_group(Screen::ReactionSounds);
       return result;
@@ -2466,7 +2528,9 @@ UIActionResult UIManager::dispatch_reactions(InputSource source) {
       open_settings_group(Screen::ReactionLights);
       return result;
     }
-    auto &value = field == mode_field ? mode : _reactions.profiles[mode - 1][field];
+    auto &value = field == master_field ? _setting_back_led_brightness
+                  : field == mode_field ? mode
+                                        : _reactions.profiles[mode - 1][field];
     if (_rx_edit) {
       value = _rx_value;
       result.action = UIAction::SettingsChanged;
@@ -2483,7 +2547,6 @@ void UIManager::populate_reactions(DisplayValues &v) const {
   v.list.show_separator_after_back = true;
   v.list.selected_row = _group_index;
   v.list.row_count = 2 + rx_rows(_screen, _reactions, _setting_buzzer_volume);
-  const auto *rows = _screen == Screen::ReactionLights ? light_rows : sound_rows;
   for (uint8_t i = 2; i < v.list.row_count; i++) {
     if (_screen == Screen::ReactionSounds && i >= 3) {
       if (i == 3)
@@ -2500,7 +2563,28 @@ void UIManager::populate_reactions(DisplayValues &v) const {
       }
       continue;
     }
-    auto field = _screen == Screen::ReactionSounds ? uint8_t(Voice) : rows[i - 2];
+    auto field = rx_field(_screen, _reactions.mode, i);
+    if (field == threshold_menu) {
+      copy_row(v, i, "Thresholds >", false);
+      continue;
+    }
+    if (field == step_field) {
+      copy_row(v, i, _rx_coarse ? "Step: Coarse" : "Step: Fine", false);
+      continue;
+    }
+    if (field == lower_field || field == upper_field) {
+      int id = range_id(_reactions.mode, i);
+      const char *names[] = {"PM2.5", "TVOC", "CO2", "PM2.5", "TVOC", "CO2"};
+      const auto &t = _reactions.thresholds[id];
+      bool editing = _rx_edit && i == _group_index;
+      int value = editing ? _rx_value : field == lower_field ? t.start : t.full;
+      char text[48];
+      snprintf(text, sizeof(text), "%s %s: %s%d%s%s", names[id],
+               field == lower_field ? "above" : "full", editing ? "<" : "", value,
+               editing ? ">" : "", reactions::step(id) == 25 ? " ppm" : "");
+      copy_row(v, i, text, false);
+      continue;
+    }
     if (field == sound_menu) {
       copy_row(v, i, "Sound & preview >", false);
       continue;
@@ -2510,9 +2594,10 @@ void UIManager::populate_reactions(DisplayValues &v) const {
       continue;
     }
     bool editing = _rx_edit && i == _group_index;
-    auto value = editing               ? _rx_value
-                 : field == mode_field ? _reactions.mode
-                                       : _reactions.active()[field];
+    auto value = editing                 ? _rx_value
+                 : field == master_field ? _setting_back_led_brightness
+                 : field == mode_field   ? _reactions.mode
+                                         : _reactions.active()[field];
     char text[48];
     snprintf(text, sizeof(text), "%s: %s%s%s", labels[field], editing ? "<" : "",
              rx_label(field, value), editing ? ">" : "");
