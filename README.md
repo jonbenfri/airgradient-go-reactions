@@ -34,6 +34,30 @@ with g++, Pillow, NumPy, DejaVu Sans and FFmpeg to regenerate them.
 See [controls and thresholds](products/go/docs/ui_manager.md#sound-and-light).
 These effects cannot identify smoke or perfume, detect radiation or replace safety alarms.
 
+## Repeat USB updates on Linux
+
+Run [update-go.sh](update-go.sh) from this checkout on main with ESP-IDF 5.5
+installed. Each command fast-forwards from origin/main and builds the GO.
+Keep tracked files clean. Use only with a trusted origin.
+
+- `./update-go.sh --build-only` builds without USB.
+- `./update-go.sh --check` also checks the backup and reads the GO over USB.
+  The device resets during checks. No flash writes occur.
+- `./update-go.sh --deploy` includes those checks, writes the application to
+  ota_1 at 0x210000 and verifies it. Stop tracking and close serial monitors
+  first. Keep USB connected through DEPLOYMENT SUCCESSFUL.
+
+USB modes require a 4 MB ESP32-C5 GO already booting custom firmware from
+ota_1 with the original ota_0 intact and no flash encryption or secure boot.
+The script replaces the selected application in place. An interrupted write
+can require USB recovery. Keep the full backup private and available.
+
+The script uses GO_IDF, then IDF_PATH, then
+`$HOME/hobbies/software/esp/esp-idf`. Set GO_BACKUP to an absolute directory
+if there is more than one backup or it lives outside `../backups/GO-*`.
+It must contain original-flash.bin, SHA256SUMS and flash-info.txt with the
+esptool BASE MAC used to identify the USB device.
+
 ## Upstream firmware
 
 This repository contains the AirGradient ESP-IDF firmware monorepo for
